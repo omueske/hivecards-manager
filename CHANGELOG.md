@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Dependencies
+- update all backend and frontend dependencies to the latest version within their current major (NestJS 11.2, axios 1.22, vue 3.5.47, quasar 2.36, handlebars 4.7.10, …)
+- raise the `mailparser` override to 3.15.2 (fixes vulnerable mailparser → html-to-text → deepmerge-ts chain)
+- npm audit (production): backend 59 → 35 (no critical, 1 high left: nodemailer), frontend 12 → 4 (only vue-i18n 9 left)
+
 ### Added
 - Bestandsbuch: "Show deleted" toggle and change history dialog per entry
 
