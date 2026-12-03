@@ -129,7 +129,18 @@ export class AdminController {
       update.passwordHash = await bcrypt.hash(body.password, 10);
     }
 
-    const updated = await this.userModel.findByIdAndUpdate(userId, update, { new: true }).lean().exec();
+    if (update.role || update.passwordHash) {
+      // role or password changed → force re-login on all sessions of that user
+      update.$inc = { tokenVersion: 1 };
+    }
+
+    let updated;
+    try {
+      updated = await this.userModel.findByIdAndUpdate(userId, update, { new: true }).lean().exec();
+    } catch (err: any) {
+      if (err?.code === 11000) throw new BadRequestException('email already registered');
+      throw err;
+    }
     if (!updated) throw new BadRequestException('user not found');
 
     this.logger.log(`Admin updated user id=${userId}`);

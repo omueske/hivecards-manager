@@ -24,7 +24,7 @@ services:
 
       MONGODB_URI: ${MONGODB_URI:-mongodb://192.168.178.117:27017/hivecards}
 
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
 
       MAIL_HOST: ${MAIL_HOST}

@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Hive, HiveDocument } from './schemas/hive.schema';
 import { CreateHiveDto } from './dto/create-hive.dto';
+import { UpdateHiveDto } from './dto/update-hive.dto';
 
 @Injectable()
 export class HiveService {
@@ -40,7 +41,7 @@ export class HiveService {
     return { ...doc, id: (doc as any)._id } as any;
   }
 
-  async update(id: string, dto: Partial<CreateHiveDto>, userId: string) {
+  async update(id: string, dto: UpdateHiveDto, userId: string) {
     this.logger.debug(`DB update hive id=${id} fields=${Object.keys(dto).join(',')}`);
     const update: any = { ...dto };
     if ('apiaryId' in dto && (dto.apiaryId === null || dto.apiaryId === '')) {

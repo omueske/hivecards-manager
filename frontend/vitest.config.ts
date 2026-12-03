@@ -1,8 +1,13 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
+import { resolve } from 'path'
 
 export default defineConfig({
   plugins: [vue()],
+  server: {
+    // Changelog.vue imports ../CHANGELOG.md from the repo root
+    fs: { allow: [resolve(__dirname, '..'), __dirname] },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: './tests/setupTests.ts',

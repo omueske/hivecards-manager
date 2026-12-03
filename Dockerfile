@@ -1,6 +1,6 @@
 # ── Stage 1: Builder ─────────────────────────────────────────────────────────
 # Compiles frontend (Vite) and backend (tsc).
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 # bcrypt requires native compilation
 RUN apk add --no-cache python3 make g++
@@ -33,7 +33,7 @@ RUN npm run build:frontend && npm run build
 
 # ── Stage 2: Production dependencies ─────────────────────────────────────────
 # Install only prod deps with native compilation tools available.
-FROM node:20-alpine AS prod-deps
+FROM node:22-alpine AS prod-deps
 
 RUN apk add --no-cache python3 make g++
 
@@ -43,7 +43,7 @@ RUN npm ci --omit=dev
 
 
 # ── Stage 3: Runtime image ────────────────────────────────────────────────────
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -60,6 +60,9 @@ COPY --from=builder /app/src/mail/templates ./src/mail/templates
 
 # Copy built frontend (served as static files by the NestJS app)
 COPY --from=builder /app/frontend/dist ./frontend/dist
+
+# run as the unprivileged "node" user that ships with the official image
+USER node
 
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

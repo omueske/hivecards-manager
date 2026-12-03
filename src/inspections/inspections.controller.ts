@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { InspectionsService } from './inspections.service';
 import { CreateInspectionDto } from './dto/create-inspection.dto';
+import { UpdateInspectionDto } from './dto/update-inspection.dto';
 import { JwtGuard } from '../common/jwt.guard';
 import { CurrentUser } from '../common/current-user.decorator';
 
@@ -62,7 +63,7 @@ export class InspectionsController {
   @Put(':id')
   async update(
     @Param('id') id: string,
-    @Body() dto: Partial<CreateInspectionDto>,
+    @Body() dto: UpdateInspectionDto,
     @CurrentUser() user: { id: string },
   ) {
     this.logger.debug(`Update inspection request id=${id} fields=${Object.keys(dto).join(',')} user=${user.id}`);

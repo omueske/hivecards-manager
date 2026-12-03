@@ -1,27 +1,49 @@
-import { Controller, Post, Get, Body, BadRequestException, Logger, Req, Res, Query } from '@nestjs/common';
+import { Controller, Post, Get, Body, BadRequestException, Logger, Req, Res, Query, UseGuards } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { ThrottlerGuard } from '@nestjs/throttler';
+import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AuthService } from './auth.service';
+import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './refresh-cookie';
 
-class RegisterDto {
+export class RegisterDto {
+  @IsEmail()
   email!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(200)
   password!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
   username?: string;
 }
 
-class LoginDto {
+export class LoginDto {
+  @IsString()
   email!: string;
+
+  @IsString()
   password!: string;
 }
 
-class ForgotPasswordDto {
+export class ForgotPasswordDto {
+  @IsString()
   email!: string;
 }
 
-class ResetPasswordDto {
+export class ResetPasswordDto {
+  @IsString()
   token!: string;
+
+  @IsString()
+  @MaxLength(200)
   password!: string;
 }
 
+// Brute-force protection: all auth endpoints are rate limited per client IP.
+@UseGuards(ThrottlerGuard)
 @Controller('api/v1/auth')
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
@@ -72,52 +94,45 @@ export class AuthController {
       this.logger.warn(`Login failed for email=${dto.email}`);
       throw new BadRequestException('invalid credentials');
     }
-    const tokens = this.authService.signTokens(user._id.toString(), user.role === 'admin' ? 'admin' : 'user');
+    const tokens = this.authService.signTokens(
+      user._id.toString(),
+      user.role === 'admin' ? 'admin' : 'user',
+      user.tokenVersion ?? 0,
+    );
     this.logger.log(`Login successful for userId=${user._id.toString()}`);
-    const secure = process.env.COOKIE_SECURE === 'true';
-    res.cookie('hc_refresh', tokens.refreshToken, {
-      httpOnly: true,
-      secure,
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    setRefreshCookie(res, tokens.refreshToken);
     return { accessToken: tokens.accessToken };
   }
 
   @Post('refresh')
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const cookie = req.cookies?.hc_refresh;
+    const cookie = req.cookies?.[REFRESH_COOKIE];
     if (!cookie) {
       this.logger.debug('Token refresh: no refresh cookie present');
       res.status(204);
       return;
     }
-    const payload = this.authService.verifyToken(cookie);
-    if (!payload || !payload.sub) {
-      this.logger.warn('Token refresh: invalid or expired refresh token');
-      res.clearCookie('hc_refresh');
+    const tokens = await this.authService.refreshSession(cookie);
+    if (!tokens) {
+      this.logger.warn('Token refresh: invalid, expired or revoked refresh token');
+      clearRefreshCookie(res);
       res.status(204);
       return;
     }
-    this.logger.debug(`Token refresh for userId=${payload.sub}`);
-    const tokens = this.authService.signTokens(
-      payload.sub as string,
-      payload.role === 'admin' ? 'admin' : 'user',
-    );
-    const secure = process.env.COOKIE_SECURE === 'true';
-    res.cookie('hc_refresh', tokens.refreshToken, {
-      httpOnly: true,
-      secure,
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    setRefreshCookie(res, tokens.refreshToken);
     return { accessToken: tokens.accessToken };
   }
 
   @Post('logout')
-  async logout(@Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const cookie = req.cookies?.[REFRESH_COOKIE];
+    const payload = cookie ? this.authService.verifyToken(cookie, 'refresh') : null;
+    if (payload) {
+      // invalidate the refresh token server-side, not just in the browser
+      await this.authService.revokeSessions(payload.sub);
+    }
     this.logger.debug('Logout: clearing refresh cookie');
-    res.clearCookie('hc_refresh');
+    clearRefreshCookie(res);
     return { ok: true };
   }
 }

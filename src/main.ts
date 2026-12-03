@@ -1,8 +1,10 @@
+// Load .env BEFORE any other import: modules read process.env at import time
+// (e.g. MongooseModule.forRoot(process.env.MONGODB_URI) in AppModule).
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import * as dotenv from 'dotenv';
-import * as cookieParser from 'cookie-parser';
 import * as express from 'express';
+import helmet from 'helmet';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -11,11 +13,18 @@ import { AppLogger, getLogLevels } from './common/app-logger.service';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 import { ensureIndexes } from './common/ensure-indexes';
+import { configureApp } from './common/configure-app';
+import { getJwtSecret } from './auth/auth.service';
 
 async function bootstrap() {
-  dotenv.config();
-
   const logger = new AppLogger('Bootstrap');
+  const isProduction = process.env.NODE_ENV === 'production';
+  // fail fast: refuses to start in production without JWT_SECRET
+  getJwtSecret();
+  if (!process.env.JWT_SECRET) {
+    logger.warn('JWT_SECRET not set – using insecure development secret');
+  }
+
   const logLevel = (process.env.LOG_LEVEL || 'INFO').toUpperCase();
   logger.log(`Log level: ${logLevel} → active NestJS levels: [${getLogLevels().join(', ')}]`);
 
@@ -26,22 +35,30 @@ async function bootstrap() {
   const connection = app.get<Connection>(getConnectionToken());
   await ensureIndexes(connection);
 
-  const config = new DocumentBuilder()
-    .setTitle('Hivecards Manager API')
-    .setDescription('Auto-generated API docs (MVP)')
-    .setVersion('0.1.0')
-    .addBearerAuth()
-    .build();
+  // Swagger UI: enabled by default in development, opt-in in production (ENABLE_SWAGGER=true)
+  const swaggerEnabled = process.env.ENABLE_SWAGGER
+    ? process.env.ENABLE_SWAGGER === 'true'
+    : !isProduction;
+  if (swaggerEnabled) {
+    const config = new DocumentBuilder()
+      .setTitle('Hivecards Manager API')
+      .setDescription('Auto-generated API docs (MVP)')
+      .setVersion('0.1.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api-docs', app, document);
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api-docs', app, document);
 
-  // write openapi json for consumers
-  try {
-    writeFileSync('doc/openapi-generated.json', JSON.stringify(document, null, 2));
-    logger.debug('Wrote OpenAPI document to doc/openapi-generated.json');
-  } catch {
-    logger.warn('Could not write OpenAPI document to disk (readonly?)');
+    // write openapi json for consumers (development only)
+    if (!isProduction) {
+      try {
+        writeFileSync('doc/openapi-generated.json', JSON.stringify(document, null, 2));
+        logger.debug('Wrote OpenAPI document to doc/openapi-generated.json');
+      } catch {
+        logger.warn('Could not write OpenAPI document to disk (readonly?)');
+      }
+    }
   }
 
   // trust reverse proxy (nginx etc.) so scheme/IP forwarding works
@@ -51,7 +68,6 @@ async function bootstrap() {
   // In production the frontend is served from the same origin, so same-origin
   // requests need no CORS – but the env var handles cases where proxy changes the origin.
   const corsOriginEnv = process.env.CORS_ORIGIN;
-  const isProduction = process.env.NODE_ENV === 'production';
 
   let corsOrigins: string | string[] | boolean;
   if (corsOriginEnv) {
@@ -82,8 +98,19 @@ async function bootstrap() {
 
   logger.debug(`CORS origin: ${corsOrigins === false ? 'same-origin only' : JSON.stringify(corsOrigins)}`);
 
-  // enable cookie parser so controllers can read httpOnly refresh cookie
-  app.use(cookieParser());
+  // Security headers. CSP is disabled for now: vue-i18n v9 compiles messages
+  // with `new Function`, which a strict CSP would block (see roadmap).
+  // HSTS is only sent when the app is served via HTTPS (COOKIE_SECURE=true).
+  const servedViaHttps = process.env.COOKIE_SECURE === 'true';
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      hsts: servedViaHttps,
+    }),
+  );
+
+  // global validation, DB error mapping, cookie parsing
+  configureApp(app);
 
   // Serve frontend/dist as Express static middleware.
   // Runs BEFORE NestJS route handlers → assets are served correctly.

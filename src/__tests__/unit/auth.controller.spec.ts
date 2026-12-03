@@ -13,6 +13,8 @@ describe('AuthController (unit)', () => {
       signTokens: jest.fn(),
       verifyToken: jest.fn(),
       verifyEmail: jest.fn().mockResolvedValue(null),
+      refreshSession: jest.fn(),
+      revokeSessions: jest.fn().mockResolvedValue(1),
     };
     controller = new AuthController(authService);
     res = {
@@ -40,11 +42,12 @@ describe('AuthController (unit)', () => {
 
   describe('login', () => {
     it('sets cookie and returns access token on success', async () => {
-      authService.validateUser.mockResolvedValue({ _id: 'uid' });
+      authService.validateUser.mockResolvedValue({ _id: 'uid', tokenVersion: 2 });
       authService.signTokens.mockReturnValue({ accessToken: 'at', refreshToken: 'rt' });
       const dto = { email: 'e', password: 'p' } as any;
       const result = await controller.login(dto, res);
       expect(authService.validateUser).toHaveBeenCalledWith('e', 'p');
+      expect(authService.signTokens).toHaveBeenCalledWith('uid', 'user', 2);
       expect(res.cookie).toHaveBeenCalledWith('hc_refresh', 'rt', expect.any(Object));
       expect(result).toEqual({ accessToken: 'at' });
     });
@@ -98,26 +101,35 @@ describe('AuthController (unit)', () => {
       expect(result1).toEqual(undefined);
     });
 
-    it('refresh clears invalid token and returns 204', async () => {
+    it('refresh clears invalid/revoked token and returns 204', async () => {
       const req: any = { cookies: { hc_refresh: 'bad' } };
-      authService.verifyToken = jest.fn().mockReturnValue(null);
+      authService.refreshSession.mockResolvedValue(null);
       await controller.refresh(req, res);
-      expect(res.clearCookie).toHaveBeenCalledWith('hc_refresh');
+      expect(authService.refreshSession).toHaveBeenCalledWith('bad');
+      expect(res.clearCookie).toHaveBeenCalledWith('hc_refresh', expect.any(Object));
       expect(res.status).toHaveBeenCalledWith(204);
     });
 
     it('refresh issues new tokens when valid', async () => {
       const req: any = { cookies: { hc_refresh: 'good' } };
-      authService.verifyToken = jest.fn().mockReturnValue({ sub: 'uid' });
-      authService.signTokens = jest.fn().mockReturnValue({ accessToken: 'at', refreshToken: 'rt' });
+      authService.refreshSession.mockResolvedValue({ accessToken: 'at', refreshToken: 'rt' });
       const result3 = await controller.refresh(req, res);
       expect(res.cookie).toHaveBeenCalledWith('hc_refresh', 'rt', expect.any(Object));
       expect(result3).toEqual({ accessToken: 'at' });
     });
 
-    it('logout clears cookie', async () => {
-      const out = await controller.logout(res);
-      expect(res.clearCookie).toHaveBeenCalledWith('hc_refresh');
+    it('logout revokes sessions and clears cookie', async () => {
+      authService.verifyToken.mockReturnValue({ sub: 'uid', role: 'user', tv: 0 });
+      const out = await controller.logout({ cookies: { hc_refresh: 'rt' } } as any, res);
+      expect(authService.verifyToken).toHaveBeenCalledWith('rt', 'refresh');
+      expect(authService.revokeSessions).toHaveBeenCalledWith('uid');
+      expect(res.clearCookie).toHaveBeenCalledWith('hc_refresh', expect.any(Object));
+      expect(out).toEqual({ ok: true });
+    });
+
+    it('logout without cookie only clears cookie', async () => {
+      const out = await controller.logout({ cookies: {} } as any, res);
+      expect(authService.revokeSessions).not.toHaveBeenCalled();
       expect(out).toEqual({ ok: true });
     });
   });

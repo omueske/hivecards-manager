@@ -34,8 +34,10 @@ export const useUserStore = defineStore('user', () => {
     () => {
       token.value = null
       // Redirect to login — use window.location to avoid importing the router here
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.href = '/login'
+      // respect the deployment base path (e.g. /hivecards-manager/)
+      const loginPath = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '') + '/login'
+      if (!window.location.pathname.startsWith(loginPath)) {
+        window.location.href = loginPath
       }
     },
   )
