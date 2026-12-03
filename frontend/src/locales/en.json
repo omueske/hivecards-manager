@@ -308,7 +308,7 @@
         "create": "Create entry",
         "edit": "Edit entry",
         "delete": "Delete entry",
-        "confirmDelete": "Delete this register entry?",
+        "confirmDelete": "Delete this entry? It is kept for traceability, keeps its running number and can be viewed via “Show deleted”.",
         "applicationDate": "Application date",
         "sequenceNo": "Running no.",
         "sheetNumber": "Sheet no.",
@@ -330,7 +330,14 @@
         "postalCode": "Postal code",
         "city": "City",
         "phone": "Phone",
-        "notes": "Notes"
+        "notes": "Notes",
+        "showDeleted": "Show deleted",
+        "deletedBadge": "deleted",
+        "history": "Change history",
+        "deletedAt": "Deleted on {date}",
+        "deletedWithInspection": "deleted together with the inspection",
+        "noChanges": "No changes since creation.",
+        "changedByInspection": "from inspection"
     },
     "docs": {
         "welcomeTitle": "Beginner User Help",

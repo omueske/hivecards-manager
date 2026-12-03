@@ -15,6 +15,18 @@ import {
   TreatmentAgent,
   TreatmentAgentSchema,
 } from '../treatment-agents/schemas/treatment-agent.schema';
+import {
+  BestandsbuchEntry,
+  BestandsbuchEntrySchema,
+} from '../bestandsbuch/schemas/bestandsbuch-entry.schema';
+import {
+  BestandsbuchCounter,
+  BestandsbuchCounterSchema,
+} from '../bestandsbuch/schemas/bestandsbuch-counter.schema';
+import {
+  BreedingBookEntry,
+  BreedingBookEntrySchema,
+} from '../breeding-book/schemas/breeding-book-entry.schema';
 
 @Module({
   imports: [
@@ -25,6 +37,9 @@ import {
       { name: Queen.name, schema: QueenSchema },
       { name: Inspection.name, schema: InspectionSchema },
       { name: TreatmentAgent.name, schema: TreatmentAgentSchema },
+      { name: BestandsbuchEntry.name, schema: BestandsbuchEntrySchema },
+      { name: BestandsbuchCounter.name, schema: BestandsbuchCounterSchema },
+      { name: BreedingBookEntry.name, schema: BreedingBookEntrySchema },
     ]),
     MailModule,
     // Rate limit for /auth endpoints (login, register, password reset, refresh).

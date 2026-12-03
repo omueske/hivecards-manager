@@ -6,10 +6,14 @@ import { Inspection, InspectionSchema } from './schemas/inspection.schema';
 import { AuthModule } from '../auth/auth.module';
 import { JwtGuard } from '../common/jwt.guard';
 import { BestandsbuchModule } from '../bestandsbuch/bestandsbuch.module';
+import { Hive, HiveSchema } from '../hives/schemas/hive.schema';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Inspection.name, schema: InspectionSchema }]),
+    MongooseModule.forFeature([
+      { name: Inspection.name, schema: InspectionSchema },
+      { name: Hive.name, schema: HiveSchema },
+    ]),
     AuthModule,
     BestandsbuchModule,
   ],

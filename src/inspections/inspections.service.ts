@@ -5,6 +5,8 @@ import { Model, Types } from 'mongoose';
 import { Inspection, InspectionDocument } from './schemas/inspection.schema';
 import { CreateInspectionDto } from './dto/create-inspection.dto';
 import { BestandsbuchService } from '../bestandsbuch/bestandsbuch.service';
+import { Hive, HiveDocument } from '../hives/schemas/hive.schema';
+import { assertOwnedReference } from '../common/ownership';
 
 @Injectable()
 export class InspectionsService {
@@ -12,11 +14,13 @@ export class InspectionsService {
 
   constructor(
     @InjectModel(Inspection.name) private inspectionModel: Model<InspectionDocument>,
+    @InjectModel(Hive.name) private hiveModel: Model<HiveDocument>,
     private readonly bestandsbuchService: BestandsbuchService,
   ) {}
 
   async create(dto: CreateInspectionDto, userId: string): Promise<any> {
     this.logger.log(`Creating inspection hiveId=${dto.hiveId} type=${dto.type ?? 'note'}`);
+    await assertOwnedReference(this.hiveModel, dto.hiveId, userId, 'hiveId');
     const doc = new this.inspectionModel({
       ...dto,
       hiveId: new Types.ObjectId(dto.hiveId),
@@ -57,10 +61,15 @@ export class InspectionsService {
 
   async update(id: string, dto: Partial<CreateInspectionDto>, userId: string): Promise<any> {
     this.logger.log(`Updating inspection id=${id}`);
+    const update: any = { ...dto };
+    if (dto.hiveId !== undefined) {
+      await assertOwnedReference(this.hiveModel, dto.hiveId, userId, 'hiveId');
+      update.hiveId = new Types.ObjectId(dto.hiveId);
+    }
     const doc = await this.inspectionModel
       .findOneAndUpdate(
         { _id: id, userId },
-        { $set: dto },
+        { $set: update },
         { new: true, lean: true },
       )
       .exec();

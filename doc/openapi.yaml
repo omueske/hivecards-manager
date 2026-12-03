@@ -288,6 +288,16 @@ components:
         treatmentDuration:   { type: string }
         notes:               { type: string }
         source:              { type: string, enum: [manual, inspection-sync] }
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set when the entry was deleted (soft delete); deleted entries keep their running number
+        deletedReason:       { type: string, enum: [manual, inspection-deleted] }
+        revisions:
+          type: array
+          description: Change history of the entry
+          items: { $ref: '#/components/schemas/BestandsbuchRevision' }
         createdAt:           { type: string, format: date-time }
         updatedAt:           { type: string, format: date-time }
       example:
@@ -300,6 +310,20 @@ components:
         amount: "150 ml"
         administrationType: "verdunsten"
         treatedBy: "Max Mustermann"
+
+    BestandsbuchRevision:
+      type: object
+      properties:
+        changedAt: { type: string, format: date-time }
+        source:    { type: string, enum: [manual, inspection-sync] }
+        changes:
+          type: object
+          description: Changed fields with previous and new value
+          additionalProperties:
+            type: object
+            properties:
+              from: {}
+              to: {}
 
     CreateBestandsbuchEntryRequest:
       type: object
@@ -869,6 +893,10 @@ paths:
         - name: hiveId
           in: query
           schema: { type: string }
+        - name: includeDeleted
+          in: query
+          description: Also return soft-deleted entries
+          schema: { type: boolean, default: false }
       responses:
         '200':
           description: List of bestandsbuch entries
@@ -925,7 +953,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
-      summary: Delete a bestandsbuch entry
+      summary: Delete a bestandsbuch entry (soft delete, keeps the running number)
       tags: [Bestandsbuch]
       responses:
         '200':

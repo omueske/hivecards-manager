@@ -35,6 +35,7 @@ describe('InspectionsService (unit)', () => {
       providers: [
         InspectionsService,
         { provide: getModelToken('Inspection'), useValue: mockModel },
+        { provide: getModelToken('Hive'), useValue: { exists: jest.fn().mockResolvedValue({ _id: 'h' }) } },
         { provide: BestandsbuchService, useValue: bestandsbuchService },
       ],
     }).compile();
@@ -43,19 +44,19 @@ describe('InspectionsService (unit)', () => {
   });
 
   it('create returns id', async () => {
-    const dto = { hiveId: 'h', type: 'note' } as any;
+    const dto = { hiveId: '507f1f77bcf86cd799439abc', type: 'note' } as any;
     const res = await service.create(dto, 'u');
     expect(res).toHaveProperty('id');
   });
 
   it('create syncs treatment to bestandsbuch', async () => {
-    const dto = { hiveId: 'h', type: 'treatment', date: '2026-01-01' } as any;
+    const dto = { hiveId: '507f1f77bcf86cd799439abc', type: 'treatment', date: '2026-01-01' } as any;
     await service.create(dto, 'u');
     expect(bestandsbuchService.syncFromInspection).toHaveBeenCalled();
   });
 
   it('create respects default type value', async () => {
-    const dto = { hiveId: 'h' } as any;
+    const dto = { hiveId: '507f1f77bcf86cd799439abc' } as any;
     const res = await service.create(dto, 'u');
     expect(res).toHaveProperty('id');
   });

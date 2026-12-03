@@ -29,6 +29,7 @@ describe('BreedingBookService (unit)', () => {
         BreedingBookService,
         { provide: getModelToken('BreedingBookEntry'), useValue: model },
         { provide: getModelToken('Queen'), useValue: queenModel },
+        { provide: getModelToken('Hive'), useValue: { exists: jest.fn().mockResolvedValue({ _id: 'h' }) } },
       ],
     }).compile();
 
@@ -172,7 +173,7 @@ describe('BreedingBookService (unit)', () => {
     model.create.mockResolvedValue({ _id: 'b8', toObject: () => ({ ok: true }) });
 
     await service.create(
-      { queenId: 'q8', hiveId: 'hive-1', notes: 'x' } as any,
+      { queenId: 'q8', hiveId: '507f1f77bcf86cd799439abc', notes: 'x' } as any,
       'u1',
     );
 
@@ -181,7 +182,7 @@ describe('BreedingBookService (unit)', () => {
     expect(Array.isArray(queenDoc.hiveHistory)).toBe(true);
     expect(queenDoc.hiveHistory[0]).toEqual(
       expect.objectContaining({
-        hiveId: 'hive-1',
+        hiveId: '507f1f77bcf86cd799439abc',
       }),
     );
   });

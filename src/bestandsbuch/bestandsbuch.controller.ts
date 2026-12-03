@@ -27,10 +27,11 @@ export class BestandsbuchController {
     @CurrentUser() user: { id: string },
     @Query('year') year?: string,
     @Query('hiveId') hiveId?: string,
+    @Query('includeDeleted') includeDeleted?: string,
   ) {
     const parsedYear = year ? parseInt(year, 10) : undefined;
     this.logger.debug(`List bestandsbuch entries user=${user.id} year=${parsedYear ?? '-'} hiveId=${hiveId ?? '-'}`);
-    return this.svc.findAll(user.id, { year: parsedYear, hiveId });
+    return this.svc.findAll(user.id, { year: parsedYear, hiveId, includeDeleted: includeDeleted === 'true' });
   }
 
   @Get('years')

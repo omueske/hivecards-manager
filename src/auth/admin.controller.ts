@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, isValidObjectId } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { JwtGuard } from '../common/jwt.guard';
 import { Roles } from '../common/roles.decorator';
@@ -25,6 +25,18 @@ import {
   TreatmentAgent,
   TreatmentAgentDocument,
 } from '../treatment-agents/schemas/treatment-agent.schema';
+import {
+  BestandsbuchEntry,
+  BestandsbuchEntryDocument,
+} from '../bestandsbuch/schemas/bestandsbuch-entry.schema';
+import {
+  BestandsbuchCounter,
+  BestandsbuchCounterDocument,
+} from '../bestandsbuch/schemas/bestandsbuch-counter.schema';
+import {
+  BreedingBookEntry,
+  BreedingBookEntryDocument,
+} from '../breeding-book/schemas/breeding-book-entry.schema';
 
 @Controller('api/v1/admin')
 @UseGuards(JwtGuard)
@@ -40,6 +52,12 @@ export class AdminController {
     @InjectModel(Inspection.name) private inspectionModel: Model<InspectionDocument>,
     @InjectModel(TreatmentAgent.name)
     private treatmentAgentModel: Model<TreatmentAgentDocument>,
+    @InjectModel(BestandsbuchEntry.name)
+    private bestandsbuchModel: Model<BestandsbuchEntryDocument>,
+    @InjectModel(BestandsbuchCounter.name)
+    private bestandsbuchCounterModel: Model<BestandsbuchCounterDocument>,
+    @InjectModel(BreedingBookEntry.name)
+    private breedingBookModel: Model<BreedingBookEntryDocument>,
   ) {}
 
   private sanitizeUser(user: any) {
@@ -149,7 +167,7 @@ export class AdminController {
 
   @Delete('users/:id')
   async deleteUser(@Param('id') userId: string, @Req() req: any) {
-    if (!userId) throw new BadRequestException('id required');
+    if (!userId || !isValidObjectId(userId)) throw new BadRequestException('id required');
 
     if (req.user?.id === userId) {
       throw new BadRequestException('cannot delete yourself');
@@ -164,6 +182,9 @@ export class AdminController {
       this.queenModel.deleteMany({ userId }).exec(),
       this.inspectionModel.deleteMany({ userId }).exec(),
       this.treatmentAgentModel.deleteMany({ userId }).exec(),
+      this.bestandsbuchModel.deleteMany({ userId }).exec(),
+      this.bestandsbuchCounterModel.deleteMany({ _id: { $regex: `^${userId}:` } }).exec(),
+      this.breedingBookModel.deleteMany({ userId }).exec(),
       this.userModel.findByIdAndDelete(userId).exec(),
     ]);
 

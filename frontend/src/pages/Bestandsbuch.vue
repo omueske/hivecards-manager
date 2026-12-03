@@ -12,6 +12,12 @@
         :label="t('bestandsbuch.year')"
         @update:model-value="loadEntries"
       />
+      <q-toggle
+        v-model="showDeleted"
+        dense
+        :label="t('bestandsbuch.showDeleted')"
+        @update:model-value="loadEntries"
+      />
       <q-btn
         color="primary"
         icon="add"
@@ -41,13 +47,34 @@
       :pagination="{ rowsPerPage: 20, sortBy: 'applicationDate', descending: true }"
       :binary-state-sort="true"
     >
+      <template #body-cell-sequenceNo="props">
+        <q-td :props="props" :class="{ 'entry-deleted': props.row.deletedAt }">
+          {{ props.row.sequenceNo }}
+          <q-badge v-if="props.row.deletedAt" color="grey-7" class="q-ml-xs">
+            {{ t('bestandsbuch.deletedBadge') }}
+          </q-badge>
+        </q-td>
+      </template>
       <template #body-cell-applicationDate="props">
-        <q-td :props="props">{{ formatDate(props.row.applicationDate) }}</q-td>
+        <q-td :props="props" :class="{ 'entry-deleted': props.row.deletedAt }">
+          {{ formatDate(props.row.applicationDate) }}
+        </q-td>
       </template>
       <template #body-cell-actions="props">
         <q-td :props="props" class="no-print">
-          <q-btn flat dense icon="edit" @click="openEdit(props.row)" />
-          <q-btn flat dense icon="delete" color="negative" @click="confirmDelete(props.row)" />
+          <template v-if="!props.row.deletedAt">
+            <q-btn flat dense icon="edit" @click="openEdit(props.row)" />
+            <q-btn flat dense icon="delete" color="negative" @click="confirmDelete(props.row)" />
+          </template>
+          <q-btn
+            v-if="props.row.deletedAt || props.row.revisions?.length"
+            flat
+            dense
+            icon="history"
+            @click="openHistory(props.row)"
+          >
+            <q-tooltip>{{ t('bestandsbuch.history') }}</q-tooltip>
+          </q-btn>
         </q-td>
       </template>
     </q-table>
@@ -278,6 +305,50 @@
       </q-card>
     </q-dialog>
 
+    <q-dialog v-model="historyDialogVisible">
+      <q-card style="min-width: 520px; max-width: 95vw">
+        <q-card-section class="text-h6">
+          {{ t('bestandsbuch.history') }} – {{ t('bestandsbuch.sequenceNo') }} {{ historyEntry?.sequenceNo }}
+        </q-card-section>
+        <q-card-section>
+          <div v-if="historyEntry?.deletedAt" class="q-mb-md text-negative">
+            {{ t('bestandsbuch.deletedAt', { date: formatDateTime(historyEntry.deletedAt) }) }}
+            <span v-if="historyEntry.deletedReason === 'inspection-deleted'">
+              ({{ t('bestandsbuch.deletedWithInspection') }})
+            </span>
+          </div>
+          <div v-if="!historyEntry?.revisions?.length" class="text-grey-7">
+            {{ t('bestandsbuch.noChanges') }}
+          </div>
+          <q-list v-else bordered separator>
+            <q-item v-for="(rev, idx) in historyEntry.revisions" :key="idx">
+              <q-item-section>
+                <q-item-label>
+                  {{ formatDateTime(rev.changedAt) }}
+                  <q-badge
+                    v-if="rev.source === 'inspection-sync'"
+                    color="blue-grey"
+                    class="q-ml-xs"
+                    :label="t('bestandsbuch.changedByInspection')"
+                  />
+                </q-item-label>
+                <q-item-label
+                  v-for="(change, field) in rev.changes"
+                  :key="String(field)"
+                  caption
+                >
+                  {{ fieldLabel(String(field)) }}: {{ formatValue(change?.from) }} → {{ formatValue(change?.to) }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="t('form.cancel')" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <q-dialog v-model="deleteDialogVisible">
       <q-card>
         <q-card-section>{{ t('bestandsbuch.confirmDelete') }}</q-card-section>
@@ -309,6 +380,9 @@ const addMedicationDialogVisible = ref(false);
 const newMedicationName = ref('');
 const editing = ref<BestandsbuchEntry | null>(null);
 const deleting = ref<BestandsbuchEntry | null>(null);
+const showDeleted = ref(false);
+const historyDialogVisible = ref(false);
+const historyEntry = ref<BestandsbuchEntry | null>(null);
 
 const currentYear = new Date().getFullYear();
 const selectedYear = ref(currentYear);
@@ -518,7 +592,11 @@ async function loadYears() {
 async function loadEntries() {
   loading.value = true;
   try {
-    const result = await DefaultService.getApiV1Bestandsbuch(selectedYear.value);
+    const result = await DefaultService.getApiV1Bestandsbuch(
+      selectedYear.value,
+      undefined,
+      showDeleted.value,
+    );
     entries.value = Array.isArray(result) ? result : [];
   } catch {
     entries.value = [];
@@ -544,6 +622,29 @@ function openEdit(row: BestandsbuchEntry) {
   selectedApiaryId.value =
     hive?.apiaryId || apiaries.value.find((item) => item.name === row.apiaryName)?.id;
   dialogVisible.value = true;
+}
+
+function openHistory(row: BestandsbuchEntry) {
+  historyEntry.value = row;
+  historyDialogVisible.value = true;
+}
+
+function fieldLabel(field: string): string {
+  // t() returns the key itself when no translation exists
+  const key = `bestandsbuch.${field}`;
+  const label = t(key);
+  return label === key ? field : label;
+}
+
+function formatValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '–';
+  return String(value);
+}
+
+function formatDateTime(value?: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('de-DE');
 }
 
 function confirmDelete(row: BestandsbuchEntry) {
@@ -627,6 +728,11 @@ function formatDate(value?: string) {
 </script>
 
 <style scoped>
+.entry-deleted {
+  text-decoration: line-through;
+  color: #888;
+}
+
 @page {
   size: landscape;
 }
