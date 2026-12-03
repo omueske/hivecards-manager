@@ -37,10 +37,10 @@ jobs:
         run: npm run build
 
       - name: Unit tests
-        run: npx jest --selectProjects backend-unit --runInBand
+        run: npm run test:unit -- --coverage=false
 
       - name: Integration tests (in-memory MongoDB)
-        run: npx jest --selectProjects backend-integ --runInBand
+        run: npm run test:integ -- --coverage=false
 
   frontend:
     name: Frontend – tests

@@ -108,7 +108,7 @@ describe('UsersController (unit)', () => {
         obmannNumber: undefined,
         dateInputMode: undefined,
       });
-      expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(userId, { username: 'new' }, { new: true });
+      expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(userId, { username: 'new' }, { returnDocument: 'after' });
     });
 
     it('updates breeder profile defaults', async () => {
@@ -152,7 +152,7 @@ describe('UsersController (unit)', () => {
           obmannNumber: 4,
           dateInputMode: 'week',
         }),
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 
@@ -178,7 +178,7 @@ describe('UsersController (unit)', () => {
           breederCountry: 'DE',
           breederAssociation: 12,
         }),
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 
@@ -214,7 +214,7 @@ describe('UsersController (unit)', () => {
       expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(
         userId,
         { passwordHash: 'hashed', $inc: { tokenVersion: 1 } },
-        { new: true },
+        { returnDocument: 'after' },
       );
       expect(authService.signTokens).toHaveBeenCalledWith(userId, 'user', 3);
       expect(res.cookie).toHaveBeenCalledWith('hc_refresh', 'rt', expect.any(Object));
@@ -261,7 +261,7 @@ describe('UsersController (unit)', () => {
       expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(
         'target1',
         { role: 'admin', $inc: { tokenVersion: 1 } },
-        { new: true },
+        { returnDocument: 'after' },
       );
       expect(result).toEqual({ id: 'target1', email: 'x@x', username: 'x', role: 'admin' });
     });

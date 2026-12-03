@@ -112,7 +112,7 @@ export class BestandsbuchService {
       };
     }
     const updated = await this.model
-      .findOneAndUpdate({ _id: id, userId, ...ACTIVE }, update, { new: true, lean: true })
+      .findOneAndUpdate({ _id: id, userId, ...ACTIVE }, update, { returnDocument: 'after', lean: true })
       .exec();
 
     if (!updated) throw new NotFoundException('Bestandsbuch entry not found');
@@ -201,7 +201,7 @@ export class BestandsbuchService {
         .findOneAndUpdate(
           { _id: entry.inspectionId, userId },
           { $set: payload },
-          { new: true },
+          { returnDocument: 'after' },
         )
         .exec();
       return;
@@ -317,7 +317,7 @@ export class BestandsbuchService {
       await this.counterModel.updateOne({ _id: key }, { $max: { seq: currentMax } }).exec();
     }
     const counter = await this.counterModel
-      .findOneAndUpdate({ _id: key }, { $inc: { seq: 1 } }, { new: true })
+      .findOneAndUpdate({ _id: key }, { $inc: { seq: 1 } }, { returnDocument: 'after' })
       .lean()
       .exec();
     return Math.max(1, Number((counter as any)?.seq || currentMax + 1));

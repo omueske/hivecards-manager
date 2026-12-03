@@ -208,7 +208,7 @@ export class AuthService {
   /** Invalidates all refresh tokens of a user (logout everywhere). */
   async revokeSessions(userId: string): Promise<number> {
     const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } }, { new: true })
+      .findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } }, { returnDocument: 'after' })
       .lean()
       .exec();
     this.logger.log(`Revoked sessions for userId=${userId}`);

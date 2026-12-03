@@ -154,7 +154,7 @@ export class AdminController {
 
     let updated;
     try {
-      updated = await this.userModel.findByIdAndUpdate(userId, update, { new: true }).lean().exec();
+      updated = await this.userModel.findByIdAndUpdate(userId, update, { returnDocument: 'after' }).lean().exec();
     } catch (err: any) {
       if (err?.code === 11000) throw new BadRequestException('email already registered');
       throw err;
@@ -244,7 +244,7 @@ export class AdminController {
     if (!existing) throw new BadRequestException('resource not found for user');
 
     const updated = await model
-      .findOneAndUpdate({ _id: resourceId, userId }, patch, { new: true })
+      .findOneAndUpdate({ _id: resourceId, userId }, patch, { returnDocument: 'after' })
       .lean()
       .exec();
 

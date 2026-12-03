@@ -70,7 +70,7 @@ export class InspectionsService {
       .findOneAndUpdate(
         { _id: id, userId },
         { $set: update },
-        { new: true, lean: true },
+        { returnDocument: 'after', lean: true },
       )
       .exec();
     if (!doc) {

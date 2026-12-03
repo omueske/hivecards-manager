@@ -136,7 +136,7 @@ export class BreedingBookService {
             dateInputMode: normalized.dateInputMode ?? 'full',
           },
         },
-        { new: true, lean: true },
+        { returnDocument: 'after', lean: true },
       )
       .exec();
 

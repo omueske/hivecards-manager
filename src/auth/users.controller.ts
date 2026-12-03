@@ -225,7 +225,7 @@ export class UsersController {
     }
     Object.assign(update, this.normalizeProfileContact(body));
     Object.assign(update, this.normalizeBreederProfile(body));
-    const u = await this.userModel.findByIdAndUpdate(uid, update, { new: true }).lean().exec();
+    const u = await this.userModel.findByIdAndUpdate(uid, update, { returnDocument: 'after' }).lean().exec();
     if (!u) throw new BadRequestException('user not found');
 
     if (passwordChanged && res) {
@@ -253,7 +253,7 @@ export class UsersController {
     }
     // bump tokenVersion so the new role is enforced on the next token refresh
     const updated = await this.userModel
-      .findByIdAndUpdate(targetId, { role, $inc: { tokenVersion: 1 } }, { new: true })
+      .findByIdAndUpdate(targetId, { role, $inc: { tokenVersion: 1 } }, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!updated) throw new BadRequestException('user not found');

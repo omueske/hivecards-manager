@@ -44,7 +44,7 @@ export class ApiariesService {
   async update(id: string, dto: Partial<CreateApiaryDto>, userId: string) {
     this.logger.log(`Updating apiary id=${id}`);
     const doc = await this.apiaryModel
-      .findOneAndUpdate({ _id: id, userId }, dto, { new: true })
+      .findOneAndUpdate({ _id: id, userId }, dto, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!doc) {
