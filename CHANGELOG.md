@@ -5,6 +5,7 @@
 ### Dependencies
 - update all backend and frontend dependencies to the latest version within their current major (NestJS 11.2, axios 1.22, vue 3.5.47, quasar 2.36, handlebars 4.7.10, …)
 - raise the `mailparser` override to 3.15.2 (fixes vulnerable mailparser → html-to-text → deepmerge-ts chain)
+- vue-i18n 9 → 11 (frontend npm audit: 0 vulnerabilities); messages are compiled without `new Function`
 - npm audit (production): backend 59 → 35 (no critical, 1 high left: nodemailer), frontend 12 → 4 (only vue-i18n 9 left)
 
 ### Added
@@ -17,6 +18,7 @@
 - archiving a hive closes the assignment of its queen and sets the queen to spare
 
 ### Security
+- Content-Security-Policy enabled (only own scripts, Google Fonts for icons; Swagger UI excluded); `upgrade-insecure-requests` only with `COOKIE_SECURE=true`
 - referenced apiaries and hives must belong to the current user (hives, inspections, queen assignment, Bestandsbuch, breeding book)
 - separate access and refresh tokens (`typ` claim); refresh tokens are no longer accepted as bearer tokens
 - token refresh loads role and session state from the database; logout, password and role changes revoke sessions (`tokenVersion`)
