@@ -14,8 +14,10 @@ RUN npm ci
 # Install frontend dependencies.
 # The frontend references the root package via "file:.." – copying package.json
 # first and installing before copying all sources maximises cache hits.
-COPY frontend/package.json frontend/
-RUN npm --prefix frontend install
+# The lockfile is required: without it npm re-resolves the whole tree on every
+# build (non-reproducible) and currently crashes in its peer resolution.
+COPY frontend/package.json frontend/package-lock.json frontend/
+RUN npm --prefix frontend ci
 
 # Copy remaining sources
 COPY . .
