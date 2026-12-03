@@ -4,7 +4,7 @@ import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import * as express from 'express';
-import helmet from 'helmet';
+import { securityHeaders } from './common/security-headers';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -98,16 +98,9 @@ async function bootstrap() {
 
   logger.debug(`CORS origin: ${corsOrigins === false ? 'same-origin only' : JSON.stringify(corsOrigins)}`);
 
-  // Security headers. CSP is disabled for now: vue-i18n v9 compiles messages
-  // with `new Function`, which a strict CSP would block (see roadmap).
+  // Security headers incl. Content-Security-Policy.
   // HSTS is only sent when the app is served via HTTPS (COOKIE_SECURE=true).
-  const servedViaHttps = process.env.COOKIE_SECURE === 'true';
-  app.use(
-    helmet({
-      contentSecurityPolicy: false,
-      hsts: servedViaHttps,
-    }),
-  );
+  app.use(...securityHeaders(process.env.COOKIE_SECURE === 'true'));
 
   // global validation, DB error mapping, cookie parsing
   configureApp(app);
