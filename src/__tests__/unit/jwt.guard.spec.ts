@@ -1,5 +1,6 @@
 import { JwtGuard, truncate } from '../../common/jwt.guard';
 import { Reflector } from '@nestjs/core';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 
 describe('JwtGuard (unit)', () => {
   let guard: JwtGuard;
@@ -23,23 +24,28 @@ describe('JwtGuard (unit)', () => {
   });
 
   it('denies when header missing', async () => {
-    expect(await guard.canActivate(makeCtx(undefined))).toBe(false);
+    await expect(guard.canActivate(makeCtx(undefined))).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('denies when header malformed', async () => {
-    expect(await guard.canActivate(makeCtx('BearerTokenOnly'))).toBe(false);
+    await expect(guard.canActivate(makeCtx('BearerTokenOnly'))).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('malformed header with long string triggers truncation', async () => {
-    const long = 'Bearer ' + 'a'.repeat(20);
+    const long = 'Bearer ' + 'a'.repeat(20) + ' extra';
     const spy = jest.spyOn((guard as any).logger, 'warn');
-    expect(await guard.canActivate(makeCtx(long))).toBe(false);
+    await expect(guard.canActivate(makeCtx(long))).rejects.toBeInstanceOf(UnauthorizedException);
     expect(spy).toHaveBeenCalledWith(expect.stringContaining('...'));
+  });
+
+  it('denies non-bearer schemes', async () => {
+    await expect(guard.canActivate(makeCtx('Basic abc'))).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('denies when token invalid', async () => {
     verifyMock.mockReturnValue(null);
-    expect(await guard.canActivate(makeCtx('Bearer abc'))).toBe(false);
+    await expect(guard.canActivate(makeCtx('Bearer abc'))).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(verifyMock).toHaveBeenCalledWith('abc', 'access');
   });
 
   it('allows and attaches user when token valid', async () => {
@@ -67,7 +73,7 @@ describe('JwtGuard (unit)', () => {
       getHandler: () => handler,
       getClass: () => CtxClass,
     } as any;
-    expect(await guard.canActivate(ctx)).toBe(false);
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('allows when role requirement is met', async () => {

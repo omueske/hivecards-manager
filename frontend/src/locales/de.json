@@ -121,6 +121,8 @@
         "logout": "Abmelden",
         "profile": "Profil",
         "register_subtitle": "Erstelle dein Hivecards-Konto",
+        "current_password": "Aktuelles Passwort",
+        "current_password_required": "Zum Ändern des Passworts bitte das aktuelle Passwort eingeben",
         "confirm_password": "Passwort bestätigen",
         "show_password": "Anzeigen",
         "hide_password": "Verbergen",

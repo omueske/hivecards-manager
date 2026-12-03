@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend – lint, typecheck, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck / build
+        run: npm run build
+
+      - name: Unit tests
+        run: npx jest --selectProjects backend-unit --runInBand
+
+      - name: Integration tests (in-memory MongoDB)
+        run: npx jest --selectProjects backend-integ --runInBand
+
+  frontend:
+    name: Frontend – tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      # the frontend depends on the root package ("file:.."), mirror the Dockerfile
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm --prefix frontend install
+
+      - name: Unit tests
+        run: npm --prefix frontend run test:unit:ci

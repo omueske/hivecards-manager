@@ -1,9 +1,9 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, BadRequestException, Logger } from '@nestjs/common';
 import { HiveService } from './hives.service';
 import { CreateHiveDto } from './dto/create-hive.dto';
+import { UpdateHiveDto } from './dto/update-hive.dto';
 import { JwtGuard } from '../common/jwt.guard';
 import { CurrentUser } from '../common/current-user.decorator';
-import { ValidationPipe } from '@nestjs/common';
 
 @Controller('api/v1/hives')
 export class HiveController {
@@ -13,7 +13,7 @@ export class HiveController {
   @UseGuards(JwtGuard)
   @Post()
   async create(
-    @Body(new ValidationPipe({ whitelist: true })) dto: CreateHiveDto,
+    @Body() dto: CreateHiveDto,
     @CurrentUser() user: { id: string },
   ) {
     if (!dto.hiveNumber) {
@@ -59,7 +59,7 @@ export class HiveController {
   @Put(':id')
   async update(
     @Param('id') id: string,
-    @Body() dto: Partial<CreateHiveDto>,
+    @Body() dto: UpdateHiveDto,
     @CurrentUser() user: { id: string },
   ) {
     this.logger.debug(`Update hive request id=${id} fields=${Object.keys(dto).join(',')} user=${user.id}`);

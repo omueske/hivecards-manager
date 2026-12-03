@@ -5,6 +5,7 @@ import { BadRequestException } from '@nestjs/common';
 describe('UsersController (unit)', () => {
   let controller: UsersController;
   let userModel: any;
+  let authService: any;
   const userId = 'userid';
   const req: any = { user: { id: userId } };
 
@@ -13,7 +14,8 @@ describe('UsersController (unit)', () => {
       findById: jest.fn(),
       findByIdAndUpdate: jest.fn(),
     };
-    controller = new UsersController(userModel as any);
+    authService = { signTokens: jest.fn().mockReturnValue({ accessToken: 'at', refreshToken: 'rt' }) };
+    controller = new UsersController(userModel as any, authService);
   });
 
   describe('me', () => {
@@ -71,21 +73,23 @@ describe('UsersController (unit)', () => {
   });
 
   describe('updateMe', () => {
-    it('updates username and email', async () => {
-      userModel.findByIdAndUpdate.mockReturnValue({ exec: jest.fn().mockResolvedValue(null) });
+    const mockUpdated = (doc: any) =>
+      userModel.findByIdAndUpdate.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(doc) }) });
+
+    it('updates username and ignores email changes', async () => {
       const updated = {
         _id: userId,
-        email: 'new@e',
+        email: 'old@e',
         username: 'new',
         emailVerified: true,
         role: 'user',
         isObmann: false,
       };
-      userModel.findById.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(updated) }) });
+      mockUpdated(updated);
       const r = await controller.updateMe(req, { username: 'new', email: 'new@e' });
       expect(r).toEqual({
         id: userId,
-        email: 'new@e',
+        email: 'old@e',
         username: 'new',
         streetHouseNumber: undefined,
         postalCode: undefined,
@@ -104,11 +108,10 @@ describe('UsersController (unit)', () => {
         obmannNumber: undefined,
         dateInputMode: undefined,
       });
-      expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(userId, { username: 'new', email: 'new@e' });
+      expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(userId, { username: 'new' }, { new: true });
     });
 
     it('updates breeder profile defaults', async () => {
-      userModel.findByIdAndUpdate.mockReturnValue({ exec: jest.fn().mockResolvedValue(null) });
       const updated = {
         _id: userId,
         email: 'e@e',
@@ -124,7 +127,7 @@ describe('UsersController (unit)', () => {
         obmannNumber: 4,
         dateInputMode: 'week',
       };
-      userModel.findById.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(updated) }) });
+      mockUpdated(updated);
 
       await controller.updateMe(req, {
         breederCountry: 'de',
@@ -149,11 +152,11 @@ describe('UsersController (unit)', () => {
           obmannNumber: 4,
           dateInputMode: 'week',
         }),
+        { new: true },
       );
     });
 
     it('updates breeder country and association by breederAssociationCode', async () => {
-      userModel.findByIdAndUpdate.mockReturnValue({ exec: jest.fn().mockResolvedValue(null) });
       const updated = {
         _id: userId,
         email: 'e@e',
@@ -163,7 +166,7 @@ describe('UsersController (unit)', () => {
         breederCountry: 'DE',
         breederAssociation: 12,
       };
-      userModel.findById.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(updated) }) });
+      mockUpdated(updated);
 
       await controller.updateMe(req, {
         breederAssociationCode: 'de-12',
@@ -175,22 +178,51 @@ describe('UsersController (unit)', () => {
           breederCountry: 'DE',
           breederAssociation: 12,
         }),
+        { new: true },
       );
     });
 
-    it('hashes password when provided', async () => {
-      userModel.findByIdAndUpdate.mockReturnValue({ exec: jest.fn().mockResolvedValue(null) });
-      const updated = { _id: userId, email: 'e@e', username: 'u', emailVerified: true, role: 'user' };
-      userModel.findById.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(updated) }) });
+    it('rejects password change without current password', async () => {
+      await expect(controller.updateMe(req, { password: 'newpassword' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('rejects too short new password', async () => {
+      await expect(
+        controller.updateMe(req, { password: 'short', currentPassword: 'oldpassword' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects wrong current password', async () => {
+      const hash = await bcrypt.hash('oldpassword', 1);
+      userModel.findById.mockReturnValue({ exec: jest.fn().mockResolvedValue({ passwordHash: hash }) });
+      await expect(
+        controller.updateMe(req, { password: 'newpassword', currentPassword: 'wrong' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('hashes password, bumps tokenVersion and renews refresh cookie', async () => {
+      const hash = await bcrypt.hash('oldpassword', 1);
+      userModel.findById.mockReturnValue({ exec: jest.fn().mockResolvedValue({ passwordHash: hash }) });
+      const updated = { _id: userId, email: 'e@e', username: 'u', emailVerified: true, role: 'user', tokenVersion: 3 };
+      mockUpdated(updated);
       const spyHash = jest.spyOn(bcrypt, 'hash' as any).mockResolvedValue('hashed' as any);
-      await controller.updateMe(req, { password: 'plain' });
+      const res: any = { cookie: jest.fn() };
+      await controller.updateMe(req, { password: 'newpassword', currentPassword: 'oldpassword' }, res);
       expect(spyHash).toHaveBeenCalled();
-      expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(userId, { passwordHash: 'hashed' });
+      expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        userId,
+        { passwordHash: 'hashed', $inc: { tokenVersion: 1 } },
+        { new: true },
+      );
+      expect(authService.signTokens).toHaveBeenCalledWith(userId, 'user', 3);
+      expect(res.cookie).toHaveBeenCalledWith('hc_refresh', 'rt', expect.any(Object));
+      spyHash.mockRestore();
     });
 
     it('throws if user not found after update', async () => {
-      userModel.findByIdAndUpdate.mockReturnValue({ exec: jest.fn().mockResolvedValue(null) });
-      userModel.findById.mockReturnValue({ lean: () => ({ exec: jest.fn().mockResolvedValue(null) }) });
+      mockUpdated(null);
       await expect(controller.updateMe(req, { username: 'x' } as any)).rejects.toThrow();
     });
 
@@ -228,7 +260,7 @@ describe('UsersController (unit)', () => {
       const result = await controller.updateRole(req, 'target1', { role: 'admin' });
       expect(userModel.findByIdAndUpdate).toHaveBeenCalledWith(
         'target1',
-        { role: 'admin' },
+        { role: 'admin', $inc: { tokenVersion: 1 } },
         { new: true },
       );
       expect(result).toEqual({ id: 'target1', email: 'x@x', username: 'x', role: 'admin' });

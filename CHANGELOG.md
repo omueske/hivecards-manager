@@ -1,4 +1,24 @@
-# Changelog
+nope haben wir nocht # Changelog
+
+## [Unreleased]
+
+### Security
+- separate access and refresh tokens (`typ` claim); refresh tokens are no longer accepted as bearer tokens
+- token refresh loads role and session state from the database; logout, password and role changes revoke sessions (`tokenVersion`)
+- global request validation (whitelist) for all endpoints; prevents overwriting `userId` via update payloads
+- password change in profile requires the current password and at least 8 characters; e-mail can no longer be changed without verification
+- rate limiting for `/api/v1/auth/*` (`AUTH_RATE_LIMIT`), security headers via helmet, Swagger disabled in production by default (`ENABLE_SWAGGER`)
+- app refuses to start in production without `JWT_SECRET`; docker-compose requires `JWT_SECRET` and binds MongoDB, mongo-express and Mailpit to localhost
+- removed debug pages `set-token.html` and `hives-debug.html`; Docker image now uses Node 22 and runs as non-root
+
+### Fixed
+- `.env` is loaded before modules are imported (e.g. `MONGODB_URI` is now honoured locally)
+- missing/invalid tokens return 401 instead of 403; malformed ids return 400 instead of 500
+- logout redirect respects the deployment base path
+- frontend Changelog test (Vite fs allow list in vitest config)
+
+### CI
+- new CI workflow running lint, typecheck, backend unit/integration and frontend tests
 
 ## [0.1.32] - 2026-07-21
 

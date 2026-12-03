@@ -232,10 +232,13 @@ export default {
     async function submit() {
       saving.value = true;
       try {
+        // empty number inputs may yield '' – the API only accepts numbers
+        const toNumber = (v: unknown) =>
+          typeof v === 'number' && Number.isFinite(v) ? v : undefined;
         const payload: any = {
           name: form.value.name || undefined,
-          queenYear: form.value.queenYear ?? undefined,
-          queenNumber: form.value.queenNumber ?? undefined,
+          queenYear: toNumber(form.value.queenYear),
+          queenNumber: toNumber(form.value.queenNumber),
           queenColor: form.value.queenColor || undefined,
           queenOrigin: form.value.queenOrigin || undefined,
           matingType: form.value.matingType || undefined,

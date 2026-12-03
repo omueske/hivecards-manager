@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { UsersController } from './users.controller';
@@ -26,6 +27,15 @@ import {
       { name: TreatmentAgent.name, schema: TreatmentAgentSchema },
     ]),
     MailModule,
+    // Rate limit for /auth endpoints (login, register, password reset, refresh).
+    // Configurable via AUTH_RATE_LIMIT (requests per minute per IP, default 10).
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: Number(process.env.AUTH_RATE_LIMIT) || 10,
+        skipIf: () => process.env.NODE_ENV === 'test',
+      },
+    ]),
   ],
   providers: [AuthService],
   controllers: [AuthController, UsersController, AdminController],

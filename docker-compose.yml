@@ -15,13 +15,13 @@ services:
       PORT: 3000
       APP_URL: ${APP_URL:-http://localhost:3000}  # Public URL — set in .env for production!
       SERVE_ROOT: ""            # Subpath if behind a reverse proxy, e.g. /hivecards-manager
-      CORS_ORIGIN: "http://olli-home.duckdns.org:3000"  # Extra allowed origins (comma-separated); empty = only same-origin
+      CORS_ORIGIN: ${CORS_ORIGIN:-}  # Extra allowed origins (comma-separated); empty = only same-origin
       # Logging – one of: FATAL | ERROR | WARN | INFO | DEBUG  (default: INFO)
-      LOG_LEVEL: "DEBUG"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
       # Database
       MONGODB_URI: mongodb://mongo:27017/hivecards
-      # Auth
-      JWT_SECRET: changeme_in_production
+      # Auth – required, set a long random value in .env (e.g. `openssl rand -hex 32`)
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
       # Set to true only when serving over HTTPS (prevents cookie being sent over plain HTTP)
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # Mail – set values in .env (see .env.example)
@@ -36,18 +36,20 @@ services:
       - mongo
 
   # ── Infrastructure ───────────────────────────────────────────────────────────
+  # Infrastructure ports are bound to localhost only – they have no authentication
+  # and must never be reachable from the network. Use an SSH tunnel for remote access.
   mongo:
     image: mongo:6
     restart: unless-stopped
     ports:
-      - '27018:27017'
+      - '127.0.0.1:27018:27017'
     volumes:
       - mongo-data:/data/db
   mongo-express:
     image: mongo-express:1.0.0
     restart: unless-stopped
     ports:
-      - '8081:8081'
+      - '127.0.0.1:8081:8081'
     environment:
       ME_CONFIG_MONGODB_SERVER: mongo
       ME_CONFIG_MONGODB_PORT: 27017
@@ -57,7 +59,7 @@ services:
     image: axllent/mailpit:latest
     restart: unless-stopped
     ports:
-      - '1025:1025'   # SMTP
-      - '8025:8025'   # Web UI (http://localhost:8025)
+      - '127.0.0.1:1025:1025'   # SMTP
+      - '127.0.0.1:8025:8025'   # Web UI (http://localhost:8025)
 volumes:
   mongo-data:

@@ -7,7 +7,22 @@ import * as crypto from 'crypto';
 import { User, UserDocument } from './schemas/user.schema';
 import { MailService } from '../mail/mail.service';
 
-type JwtPayload = { sub: string; role: 'user' | 'admin' };
+export type TokenType = 'access' | 'refresh';
+type JwtPayload = { sub: string; role: 'user' | 'admin'; typ: TokenType; tv?: number };
+export type VerifiedToken = { sub: string; role: 'user' | 'admin'; tv: number };
+
+/**
+ * Returns the JWT signing secret. In production a missing JWT_SECRET is a
+ * fatal misconfiguration; outside production a fixed dev secret is used.
+ */
+export function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set in production');
+  }
+  return 'dev-secret';
+}
 
 @Injectable()
 export class AuthService {
@@ -98,6 +113,8 @@ export class AuthService {
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
+    // invalidate all existing sessions after a password reset
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
     this.logger.log(`Password reset for userId=${user._id.toString()}`);
     return { ok: true };
@@ -130,26 +147,71 @@ export class AuthService {
     return user;
   }
 
-  signTokens(userId: string, role: 'user' | 'admin' = 'user') {
+  signTokens(userId: string, role: 'user' | 'admin' = 'user', tokenVersion = 0) {
     this.logger.debug(`Signing JWT tokens for userId=${userId} role=${role}`);
-    const payload: JwtPayload = { sub: userId, role };
-    const secret = process.env.JWT_SECRET || 'dev-secret';
-    const accessToken = jwt.sign(payload, secret, { expiresIn: '15m' });
-    const refreshToken = jwt.sign(payload, secret, { expiresIn: '7d' });
+    const secret = getJwtSecret();
+    const access: JwtPayload = { sub: userId, role, typ: 'access' };
+    const refresh: JwtPayload = { sub: userId, role, typ: 'refresh', tv: tokenVersion };
+    const accessToken = jwt.sign(access, secret, { expiresIn: '15m' });
+    const refreshToken = jwt.sign(refresh, secret, { expiresIn: '7d' });
     return { accessToken, refreshToken };
   }
 
-  verifyToken(token: string) {
+  /**
+   * Verifies a token and checks that it is of the expected type, so a
+   * refresh token can never be used as a bearer token and vice versa.
+   */
+  verifyToken(token: string, expectedType: TokenType = 'access'): VerifiedToken | null {
     try {
-      const secret = process.env.JWT_SECRET || 'dev-secret';
-      const payload = jwt.verify(token, secret) as { sub: string; role?: 'user' | 'admin' };
+      const payload = jwt.verify(token, getJwtSecret()) as Partial<JwtPayload>;
+      if (payload.typ !== expectedType || typeof payload.sub !== 'string') {
+        this.logger.warn(`verifyToken rejected: expected typ=${expectedType} got typ=${payload.typ ?? '-'}`);
+        return null;
+      }
       return {
         sub: payload.sub,
         role: payload.role === 'admin' ? 'admin' : 'user',
+        tv: typeof payload.tv === 'number' ? payload.tv : 0,
       };
     } catch (e: any) {
       this.logger.warn(`verifyToken failed: ${e?.name || 'Error'} - ${e?.message || ''}`);
       return null;
     }
+  }
+
+  /**
+   * Exchanges a refresh token for a new token pair. Role and session validity
+   * are always taken from the database, so role changes, deleted users and
+   * revoked sessions take effect on the next refresh.
+   */
+  async refreshSession(refreshToken: string) {
+    const payload = this.verifyToken(refreshToken, 'refresh');
+    if (!payload) return null;
+    const user = await this.userModel.findById(payload.sub).lean().exec();
+    if (!user) {
+      this.logger.warn(`Refresh rejected: user not found id=${payload.sub}`);
+      return null;
+    }
+    if (!user.emailVerified) {
+      this.logger.warn(`Refresh rejected: email not verified id=${payload.sub}`);
+      return null;
+    }
+    const currentVersion = user.tokenVersion ?? 0;
+    if (payload.tv !== currentVersion) {
+      this.logger.warn(`Refresh rejected: revoked session id=${payload.sub}`);
+      return null;
+    }
+    const role = user.role === 'admin' ? 'admin' : 'user';
+    return this.signTokens(String(user._id), role, currentVersion);
+  }
+
+  /** Invalidates all refresh tokens of a user (logout everywhere). */
+  async revokeSessions(userId: string): Promise<number> {
+    const updated = await this.userModel
+      .findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } }, { new: true })
+      .lean()
+      .exec();
+    this.logger.log(`Revoked sessions for userId=${userId}`);
+    return updated?.tokenVersion ?? 0;
   }
 }

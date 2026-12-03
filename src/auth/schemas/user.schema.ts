@@ -36,6 +36,10 @@ export class User {
   @Prop({ enum: ['user', 'admin'], default: 'user', index: true })
   role!: UserRole;
 
+  /** Incremented to invalidate all refresh tokens (logout, password change, role change). */
+  @Prop({ default: 0 })
+  tokenVersion?: number;
+
   @Prop({ uppercase: true, minlength: 2, maxlength: 2 })
   breederCountry?: string;
 

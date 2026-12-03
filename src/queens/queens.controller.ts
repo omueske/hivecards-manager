@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { QueensService } from './queens.service';
 import { CreateQueenDto, AssignQueenDto, RemoveQueenFromHiveDto } from './dto/create-queen.dto';
+import { UpdateQueenDto } from './dto/update-queen.dto';
 import { JwtGuard } from '../common/jwt.guard';
 import { CurrentUser } from '../common/current-user.decorator';
 
@@ -53,7 +54,7 @@ export class QueensController {
   @Put(':id')
   async update(
     @Param('id') id: string,
-    @Body() dto: Partial<CreateQueenDto>,
+    @Body() dto: UpdateQueenDto,
     @CurrentUser() user: { id: string },
   ) {
     this.logger.debug(`Update queen request id=${id} fields=${Object.keys(dto).join(',')} user=${user.id}`);

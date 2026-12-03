@@ -15,6 +15,16 @@
                 dense
                 type="password"
                 placeholder="(leave blank to keep)"
+                autocomplete="new-password"
+              />
+              <q-input
+                v-if="form.password"
+                v-model="form.currentPassword"
+                :label="$t('auth.current_password')"
+                dense
+                type="password"
+                autocomplete="current-password"
+                :rules="[(v: string) => !!v || $t('auth.current_password_required')]"
               />
 
               <q-card flat bordered class="q-pa-md q-mt-sm">
@@ -223,6 +233,7 @@ const form = ref({
   email: '',
   username: '',
   password: '',
+  currentPassword: '',
   streetHouseNumber: '',
   postalCode: '',
   city: '',
@@ -505,17 +516,27 @@ async function submit() {
       obmannNumber: form.value.isObmann ? form.value.obmannNumber ?? undefined : undefined,
       dateInputMode: form.value.dateInputMode,
     };
-    if (form.value.password?.length) payload.password = form.value.password;
+    if (form.value.password?.length) {
+      payload.password = form.value.password;
+      payload.currentPassword = form.value.currentPassword;
+    }
     const res = await authorizedFetch('/api/v1/users/me', {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
     if (res.ok) {
+      form.value.password = '';
+      form.value.currentPassword = '';
       await fetchProfile();
       $q.notify({ type: 'positive', message: t('messages.profile_saved') });
       router.push('/');
     } else {
-      $q.notify({ type: 'negative', message: t('messages.save_failed') });
+      const err = await res.json().catch(() => ({}));
+      const detail = Array.isArray(err?.message) ? err.message.join(', ') : err?.message;
+      $q.notify({
+        type: 'negative',
+        message: detail ? `${t('messages.save_failed')}: ${detail}` : t('messages.save_failed'),
+      });
     }
   } catch {
   } finally {

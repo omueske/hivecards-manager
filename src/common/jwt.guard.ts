@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, Injectable, Logger } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthService } from '../auth/auth.service';
 import { Request } from 'express';
 import { Reflector } from '@nestjs/core';
@@ -16,19 +23,20 @@ export class JwtGuard implements CanActivate {
     const req: Request = context.switchToHttp().getRequest();
     const auth = req.headers['authorization'];
     if (!auth) {
-      this.logger.warn('Authorization header missing');
-      return false;
+      this.logger.debug('Authorization header missing');
+      throw new UnauthorizedException();
     }
     const parts = auth.split(' ');
-    if (parts.length !== 2) {
+    if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {
       this.logger.warn(`Authorization header malformed: ${truncate(String(auth))}`);
-      return false;
+      throw new UnauthorizedException();
     }
     const token = parts[1];
-    const payload = this.authService.verifyToken(token);
+    // only access tokens are accepted here – refresh tokens are rejected by type
+    const payload = this.authService.verifyToken(token, 'access');
     if (!payload) {
-      this.logger.warn(`Token verification failed for token=${truncate(token)}`);
-      return false;
+      this.logger.debug('Token verification failed');
+      throw new UnauthorizedException();
     }
     const role = payload.role === 'admin' ? 'admin' : 'user';
     (req as any).user = { id: payload.sub, role };
@@ -39,9 +47,9 @@ export class JwtGuard implements CanActivate {
     ]);
     if (requiredRoles?.length && !requiredRoles.includes(role)) {
       this.logger.warn(`Forbidden by role. required=${requiredRoles.join(',')} current=${role} user=${payload.sub}`);
-      return false;
+      throw new ForbiddenException();
     }
-    this.logger.log(`Authenticated request for user=${payload.sub}`);
+    this.logger.debug(`Authenticated request for user=${payload.sub}`);
     return true;
   }
 }

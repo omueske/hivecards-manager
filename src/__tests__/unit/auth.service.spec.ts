@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { AuthService } from '../../auth/auth.service';
+import { AuthService, getJwtSecret } from '../../auth/auth.service';
 import { MailService } from '../../mail/mail.service';
 import * as bcrypt from 'bcrypt';
 import * as jwt from 'jsonwebtoken';
@@ -240,6 +240,61 @@ describe('AuthService (unit)', () => {
       const payload = service.verifyToken(tokens.accessToken);
       expect(payload?.sub).toBe('xyz');
       delete process.env.JWT_SECRET;
+    });
+
+    it('rejects tokens of the wrong type', () => {
+      const tokens = service.signTokens('abc', 'admin', 4);
+      // refresh token must not be usable as access token and vice versa
+      expect(service.verifyToken(tokens.refreshToken)).toBeNull();
+      expect(service.verifyToken(tokens.accessToken, 'refresh')).toBeNull();
+      expect(service.verifyToken(tokens.refreshToken, 'refresh')).toEqual({ sub: 'abc', role: 'admin', tv: 4 });
+      // legacy tokens without typ claim are rejected
+      const legacy = jwt.sign({ sub: 'abc', role: 'user' }, getJwtSecret());
+      expect(service.verifyToken(legacy)).toBeNull();
+    });
+
+    it('getJwtSecret refuses to fall back in production', () => {
+      const prevEnv = process.env.NODE_ENV;
+      delete process.env.JWT_SECRET;
+      process.env.NODE_ENV = 'production';
+      expect(() => getJwtSecret()).toThrow('JWT_SECRET');
+      process.env.NODE_ENV = prevEnv;
+      expect(getJwtSecret()).toBe('dev-secret');
+    });
+
+    describe('refreshSession', () => {
+      const setFindById = (user: any) => {
+        mockUserModel.findById = jest.fn().mockReturnValue({
+          lean: () => ({ exec: jest.fn().mockResolvedValue(user) }),
+        });
+      };
+
+      it('issues tokens with role from database', () => {
+        const { refreshToken } = service.signTokens('u1', 'admin', 1);
+        setFindById({ _id: 'u1', role: 'user', emailVerified: true, tokenVersion: 1 });
+        return service.refreshSession(refreshToken).then((tokens) => {
+          expect(tokens).not.toBeNull();
+          expect(service.verifyToken(tokens!.accessToken)?.role).toBe('user');
+        });
+      });
+
+      it('rejects revoked sessions', async () => {
+        const { refreshToken } = service.signTokens('u1', 'user', 1);
+        setFindById({ _id: 'u1', role: 'user', emailVerified: true, tokenVersion: 2 });
+        expect(await service.refreshSession(refreshToken)).toBeNull();
+      });
+
+      it('rejects deleted users', async () => {
+        const { refreshToken } = service.signTokens('u1', 'user', 0);
+        setFindById(null);
+        expect(await service.refreshSession(refreshToken)).toBeNull();
+      });
+
+      it('rejects access tokens', async () => {
+        const { accessToken } = service.signTokens('u1', 'user', 0);
+        setFindById({ _id: 'u1', role: 'user', emailVerified: true, tokenVersion: 0 });
+        expect(await service.refreshSession(accessToken)).toBeNull();
+      });
     });
 
     it('verifyToken catches weird error object', () => {

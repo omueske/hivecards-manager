@@ -9,10 +9,10 @@ import {
   Put,
   Delete,
   BadRequestException,
-  ValidationPipe,
 } from '@nestjs/common';
 import { ApiariesService } from './apiaries.service';
 import { CreateApiaryDto } from './dto/create-apiary.dto';
+import { UpdateApiaryDto } from './dto/update-apiary.dto';
 import { JwtGuard } from '../common/jwt.guard';
 import { CurrentUser } from '../common/current-user.decorator';
 
@@ -24,7 +24,7 @@ export class ApiariesController {
   @UseGuards(JwtGuard)
   @Post()
   async create(
-    @Body(new ValidationPipe({ whitelist: true })) dto: CreateApiaryDto,
+    @Body() dto: CreateApiaryDto,
     @CurrentUser() user: { id: string },
   ) {
     if (!dto.name || !dto.name.trim()) {
@@ -55,7 +55,7 @@ export class ApiariesController {
   @Put(':id')
   async update(
     @Param('id') id: string,
-    @Body() dto: Partial<CreateApiaryDto>,
+    @Body() dto: UpdateApiaryDto,
     @CurrentUser() user: { id: string },
   ) {
     this.logger.debug(`Update apiary request id=${id} fields=${Object.keys(dto).join(',')} user=${user.id}`);
