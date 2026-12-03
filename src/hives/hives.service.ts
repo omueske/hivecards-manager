@@ -6,6 +6,7 @@ import { CreateHiveDto } from './dto/create-hive.dto';
 import { UpdateHiveDto } from './dto/update-hive.dto';
 import { Apiary, ApiaryDocument } from '../apiaries/schemas/apiary.schema';
 import { assertOwnedReference } from '../common/ownership';
+import { Queen, QueenDocument } from '../queens/schemas/queen.schema';
 
 @Injectable()
 export class HiveService {
@@ -13,6 +14,7 @@ export class HiveService {
   constructor(
     @InjectModel(Hive.name) private hiveModel: Model<HiveDocument>,
     @InjectModel(Apiary.name) private apiaryModel: Model<ApiaryDocument>,
+    @InjectModel(Queen.name) private queenModel: Model<QueenDocument>,
   ) {}
 
   async create(dto: CreateHiveDto, userId: string) {
@@ -64,6 +66,9 @@ export class HiveService {
       this.logger.warn(`Update failed - hive not found or not owned id=${id}`);
       throw new NotFoundException('Hive not found');
     }
+    if (dto.status === 'archived') {
+      await this.releaseQueens(id, userId);
+    }
     return { ...doc, id: (doc as any)._id } as any;
   }
 
@@ -77,7 +82,33 @@ export class HiveService {
       this.logger.warn(`Archive failed - hive not found or not owned id=${id}`);
       throw new NotFoundException('Hive not found');
     }
+    await this.releaseQueens(id, userId);
     return;
+  }
+
+  /**
+   * When a hive is archived its queen(s) leave the hive: the open assignment
+   * is closed and the queen becomes a spare queen ("Reserve").
+   */
+  private async releaseQueens(hiveId: string, userId: string): Promise<void> {
+    const now = new Date();
+    const queens = await this.queenModel
+      .find({ userId, 'hiveHistory.hiveId': hiveId, 'hiveHistory.to': null })
+      .exec();
+    for (const queen of queens) {
+      let changed = false;
+      for (const entry of queen.hiveHistory ?? []) {
+        if (!entry.to && entry.hiveId === hiveId) {
+          (entry as any).to = now;
+          changed = true;
+        }
+      }
+      if (!changed) continue;
+      if (queen.status === 'active') queen.status = 'spare';
+      queen.markModified('hiveHistory');
+      await queen.save();
+      this.logger.log(`Released queen id=${String(queen._id)} from archived hive id=${hiveId}`);
+    }
   }
 
   private toResponse(doc: HiveDocument) {

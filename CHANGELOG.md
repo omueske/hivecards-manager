@@ -1,8 +1,18 @@
-nope haben wir nocht # Changelog
+# Changelog
 
 ## [Unreleased]
 
+### Added
+- Bestandsbuch: "Show deleted" toggle and change history dialog per entry
+
+### Changed
+- Bestandsbuch entries are soft-deleted: they keep their running number and stay visible via "Show deleted"
+- every Bestandsbuch change is recorded as a revision (field, old and new value, manual or from inspection)
+- Bestandsbuch running numbers come from an atomic counter per user and year (no duplicates on concurrent entries)
+- archiving a hive closes the assignment of its queen and sets the queen to spare
+
 ### Security
+- referenced apiaries and hives must belong to the current user (hives, inspections, queen assignment, Bestandsbuch, breeding book)
 - separate access and refresh tokens (`typ` claim); refresh tokens are no longer accepted as bearer tokens
 - token refresh loads role and session state from the database; logout, password and role changes revoke sessions (`tokenVersion`)
 - global request validation (whitelist) for all endpoints; prevents overwriting `userId` via update payloads
@@ -12,6 +22,8 @@ nope haben wir nocht # Changelog
 - removed debug pages `set-token.html` and `hives-debug.html`; Docker image now uses Node 22 and runs as non-root
 
 ### Fixed
+- Docker build installs frontend dependencies from the lockfile (`npm ci`) instead of re-resolving them
+- deleting a user as admin also removes Bestandsbuch entries, counters and breeding book entries
 - `.env` is loaded before modules are imported (e.g. `MONGODB_URI` is now honoured locally)
 - missing/invalid tokens return 401 instead of 403; malformed ids return 400 instead of 500
 - logout redirect respects the deployment base path

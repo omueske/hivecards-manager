@@ -10,6 +10,7 @@ export type { Apiary } from './models/Apiary';
 export type { AssignQueenRequest } from './models/AssignQueenRequest';
 export type { AuthResponse } from './models/AuthResponse';
 export { BestandsbuchEntry } from './models/BestandsbuchEntry';
+export { BestandsbuchRevision } from './models/BestandsbuchRevision';
 export type { CreateApiaryRequest } from './models/CreateApiaryRequest';
 export { CreateBestandsbuchEntryRequest } from './models/CreateBestandsbuchEntryRequest';
 export { CreateHiveRequest } from './models/CreateHiveRequest';

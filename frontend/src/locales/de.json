@@ -308,7 +308,7 @@
         "create": "Eintrag anlegen",
         "edit": "Eintrag bearbeiten",
         "delete": "Eintrag löschen",
-        "confirmDelete": "Diesen Bestandsbuch-Eintrag wirklich löschen?",
+        "confirmDelete": "Diesen Bestandsbuch-Eintrag löschen? Der Eintrag bleibt zur Nachvollziehbarkeit gespeichert, behält seine laufende Nummer und kann über „Gelöschte anzeigen“ eingesehen werden.",
         "applicationDate": "Datum der Anwendung",
         "sequenceNo": "Fortl. Nr.",
         "sheetNumber": "Blatt Nr.",
@@ -330,7 +330,14 @@
         "postalCode": "PLZ",
         "city": "Ort",
         "phone": "Telefon",
-        "notes": "Notizen"
+        "notes": "Notizen",
+        "showDeleted": "Gelöschte anzeigen",
+        "deletedBadge": "gelöscht",
+        "history": "Änderungshistorie",
+        "deletedAt": "Gelöscht am {date}",
+        "deletedWithInspection": "zusammen mit der Durchsicht gelöscht",
+        "noChanges": "Keine Änderungen seit der Anlage.",
+        "changedByInspection": "aus Durchsicht"
     },
     "docs": {
         "welcomeTitle": "Benutzerhilfe für Einsteiger",

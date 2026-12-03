@@ -363,4 +363,22 @@ describe('Security hardening (integration)', () => {
     expect(await bb.countDocuments({ userId: victim.id })).toBe(0);
     expect(await counters.countDocuments({ _id: { $regex: `^${victim.id}:` } })).toBe(0);
   });
+
+  it('archiving a hive moves its queen to spare', async () => {
+    const user = await createUser(`archive+${Date.now()}@example.com`);
+    const auth = { Authorization: `Bearer ${user.token}` };
+    const hiveId = await createHive(user.token);
+    const queen = await request(app.getHttpServer()).post('/api/v1/queens').set(auth).send({}).expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/v1/queens/${queen.body.id}/assign`)
+      .set(auth)
+      .send({ hiveId })
+      .expect(201);
+
+    await request(app.getHttpServer()).delete(`/api/v1/hives/${hiveId}`).set(auth).expect(200);
+
+    const after = await request(app.getHttpServer()).get(`/api/v1/queens/${queen.body.id}`).set(auth).expect(200);
+    expect(after.body.status).toBe('spare');
+    expect(after.body.hiveHistory.every((h: any) => h.to)).toBe(true);
+  });
 });

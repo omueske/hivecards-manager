@@ -2,6 +2,8 @@
 /* tslint:disable */
 /* eslint-disable */
 
+import type { BestandsbuchRevision } from './BestandsbuchRevision';
+
 export type BestandsbuchEntry = {
     id?: string;
     userId?: string;
@@ -30,6 +32,15 @@ export type BestandsbuchEntry = {
     treatmentDuration?: string;
     notes?: string;
     source?: BestandsbuchEntry.source;
+    /**
+     * Set when the entry was deleted (soft delete); deleted entries keep their running number
+     */
+    deletedAt?: string | null;
+    deletedReason?: BestandsbuchEntry.deletedReason;
+    /**
+     * Change history of the entry
+     */
+    revisions?: Array<BestandsbuchRevision>;
     createdAt?: string;
     updatedAt?: string;
 };
@@ -39,6 +50,11 @@ export namespace BestandsbuchEntry {
     export enum source {
         MANUAL = 'manual',
         INSPECTION_SYNC = 'inspection-sync',
+    }
+
+    export enum deletedReason {
+        MANUAL = 'manual',
+        INSPECTION_DELETED = 'inspection-deleted',
     }
 
 

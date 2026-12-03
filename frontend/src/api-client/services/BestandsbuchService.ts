@@ -14,12 +14,14 @@ export class BestandsbuchService {
      * List bestandsbuch entries (optionally filtered by year/hiveId)
      * @param year 
      * @param hiveId 
+     * @param includeDeleted Also return soft-deleted entries
      * @returns BestandsbuchEntry List of bestandsbuch entries
      * @throws ApiError
      */
     public static getApiV1Bestandsbuch(
 year?: number,
 hiveId?: string,
+includeDeleted: boolean = false,
 ): CancelablePromise<Array<BestandsbuchEntry>> {
         return __request(OpenAPI, {
             method: 'GET',
@@ -27,6 +29,7 @@ hiveId?: string,
             query: {
                 'year': year,
                 'hiveId': hiveId,
+                'includeDeleted': includeDeleted,
             },
         });
     }
@@ -86,7 +89,7 @@ requestBody: CreateBestandsbuchEntryRequest,
     }
 
     /**
-     * Delete a bestandsbuch entry
+     * Delete a bestandsbuch entry (soft delete, keeps the running number)
      * @param id 
      * @returns any Deleted
      * @throws ApiError
