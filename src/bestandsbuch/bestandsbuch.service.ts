@@ -7,10 +7,28 @@ import { Hive, HiveDocument } from '../hives/schemas/hive.schema';
 import { Apiary, ApiaryDocument } from '../apiaries/schemas/apiary.schema';
 import { User, UserDocument } from '../auth/schemas/user.schema';
 import { Inspection, InspectionDocument } from '../inspections/schemas/inspection.schema';
+import { BestandsbuchCounter, BestandsbuchCounterDocument } from './schemas/bestandsbuch-counter.schema';
+import { assertOwnedReference } from '../common/ownership';
 
 type MutationOptions = {
   skipInspectionSync?: boolean;
 };
+
+/** Filter for entries that are not soft-deleted (also matches legacy docs without the field). */
+const ACTIVE = { deletedAt: null };
+
+/** Fields that are managed by the server and never written from a payload. */
+const SYSTEM_FIELDS = [
+  '_id',
+  'id',
+  '__v',
+  'userId',
+  'createdAt',
+  'updatedAt',
+  'revisions',
+  'deletedAt',
+  'deletedReason',
+];
 
 @Injectable()
 export class BestandsbuchService {
@@ -27,10 +45,15 @@ export class BestandsbuchService {
     private readonly userModel: Model<UserDocument>,
     @InjectModel(Inspection.name)
     private readonly inspectionModel: Model<InspectionDocument>,
+    @InjectModel(BestandsbuchCounter.name)
+    private readonly counterModel: Model<BestandsbuchCounterDocument>,
   ) {}
 
-  async findAll(userId: string, query: { year?: number; hiveId?: string }): Promise<any[]> {
-    const filter: Record<string, unknown> = { userId };
+  async findAll(
+    userId: string,
+    query: { year?: number; hiveId?: string; includeDeleted?: boolean },
+  ): Promise<any[]> {
+    const filter: Record<string, unknown> = query.includeDeleted ? { userId } : { userId, ...ACTIVE };
     if (query.year) filter.year = query.year;
     if (query.hiveId) filter.hiveId = query.hiveId;
 
@@ -39,14 +62,17 @@ export class BestandsbuchService {
   }
 
   async findYears(userId: string): Promise<number[]> {
-    const years = await this.model.distinct('year', { userId }).exec();
+    const years = await this.model.distinct('year', { userId, ...ACTIVE }).exec();
     return (years as number[])
       .filter((value) => Number.isInteger(value) && value > 1900)
       .sort((a, b) => b - a);
   }
 
   async create(dto: CreateBestandsbuchEntryDto, userId: string, options: MutationOptions = {}): Promise<any> {
-    const normalized = await this.normalizeAndFill(dto, userId);
+    if (dto.hiveId) {
+      await assertOwnedReference(this.hiveModel, dto.hiveId, userId, 'hiveId');
+    }
+    const normalized = this.stripSystemFields(await this.normalizeAndFill(dto, userId));
     const doc = await this.model.create({ ...normalized, userId, source: normalized.source ?? 'manual' });
 
     this.logger.log(`Created bestandsbuch entry id=${String(doc._id)} user=${userId}`);
@@ -64,12 +90,29 @@ export class BestandsbuchService {
     userId: string,
     options: MutationOptions = {},
   ): Promise<any> {
-    const existing = await this.model.findOne({ _id: id, userId }).lean().exec();
+    const existing = await this.model.findOne({ _id: id, userId, ...ACTIVE }).lean().exec();
     if (!existing) throw new NotFoundException('Bestandsbuch entry not found');
+    // only validate the hive when it changes, so legacy entries stay editable
+    if (dto.hiveId && dto.hiveId !== (existing as any).hiveId) {
+      await assertOwnedReference(this.hiveModel, dto.hiveId, userId, 'hiveId');
+    }
 
-    const normalized = await this.normalizeAndFill({ ...(existing as any), ...dto }, userId);
+    const normalized = this.stripSystemFields(
+      await this.normalizeAndFill({ ...(existing as any), ...dto }, userId),
+    );
+    const changes = this.diff(existing as any, normalized);
+    const update: Record<string, unknown> = { $set: normalized };
+    if (Object.keys(changes).length > 0) {
+      update.$push = {
+        revisions: {
+          changedAt: new Date(),
+          source: options.skipInspectionSync ? 'inspection-sync' : 'manual',
+          changes,
+        },
+      };
+    }
     const updated = await this.model
-      .findOneAndUpdate({ _id: id, userId }, { $set: normalized }, { new: true, lean: true })
+      .findOneAndUpdate({ _id: id, userId, ...ACTIVE }, update, { new: true, lean: true })
       .exec();
 
     if (!updated) throw new NotFoundException('Bestandsbuch entry not found');
@@ -82,12 +125,18 @@ export class BestandsbuchService {
     return { ...(updated as any), id: String((updated as any)._id) };
   }
 
+  /**
+   * Soft-deletes an entry. The document (and its running number) is kept for
+   * traceability and can be listed with `includeDeleted=true`.
+   */
   async remove(id: string, userId: string, options: MutationOptions = {}): Promise<void> {
-    const existing = await this.model.findOne({ _id: id, userId }).lean().exec();
+    const existing = await this.model.findOne({ _id: id, userId, ...ACTIVE }).lean().exec();
     if (!existing) throw new NotFoundException('Bestandsbuch entry not found');
 
-    await this.model.deleteOne({ _id: id, userId }).exec();
-    this.logger.log(`Deleted bestandsbuch entry id=${id} user=${userId}`);
+    await this.model
+      .updateOne({ _id: id, userId }, { $set: { deletedAt: new Date(), deletedReason: 'manual' } })
+      .exec();
+    this.logger.log(`Soft-deleted bestandsbuch entry id=${id} user=${userId}`);
 
     if (!options.skipInspectionSync && (existing as any).inspectionId) {
       await this.inspectionModel.deleteOne({ _id: (existing as any).inspectionId, userId }).exec();
@@ -98,7 +147,7 @@ export class BestandsbuchService {
     if (!inspection || inspection.type !== 'treatment') return;
 
     const existing = await this.model
-      .findOne({ userId, inspectionId: String(inspection.id || inspection._id) })
+      .findOne({ userId, inspectionId: String(inspection.id || inspection._id), ...ACTIVE })
       .lean()
       .exec();
 
@@ -122,7 +171,12 @@ export class BestandsbuchService {
 
   async removeByInspectionId(inspectionId: string, userId: string): Promise<void> {
     if (!inspectionId) return;
-    await this.model.deleteMany({ userId, inspectionId }).exec();
+    await this.model
+      .updateMany(
+        { userId, inspectionId, ...ACTIVE },
+        { $set: { deletedAt: new Date(), deletedReason: 'inspection-deleted' } },
+      )
+      .exec();
   }
 
   private async ensureInspectionForEntry(entry: any, userId: string): Promise<void> {
@@ -240,6 +294,12 @@ export class BestandsbuchService {
     return normalized;
   }
 
+  /**
+   * Returns the next running number for (user, year) atomically.
+   * The counter is first raised to the highest existing number (also counting
+   * soft-deleted entries, numbers are never reused), then incremented.
+   * Both steps are atomic, so concurrent requests get distinct numbers.
+   */
   private async nextSequenceNo(userId: string, year?: number): Promise<number> {
     if (!year) return 1;
     const last = await this.model
@@ -247,6 +307,38 @@ export class BestandsbuchService {
       .sort({ sequenceNo: -1 })
       .lean()
       .exec();
-    return Math.max(1, Number((last as any)?.sequenceNo || 0) + 1);
+    const currentMax = Number((last as any)?.sequenceNo || 0);
+    const key = `${userId}:${year}`;
+    try {
+      await this.counterModel.updateOne({ _id: key }, { $max: { seq: currentMax } }, { upsert: true }).exec();
+    } catch (err: any) {
+      // concurrent upsert of the same counter – the other request created it
+      if (err?.code !== 11000) throw err;
+      await this.counterModel.updateOne({ _id: key }, { $max: { seq: currentMax } }).exec();
+    }
+    const counter = await this.counterModel
+      .findOneAndUpdate({ _id: key }, { $inc: { seq: 1 } }, { new: true })
+      .lean()
+      .exec();
+    return Math.max(1, Number((counter as any)?.seq || currentMax + 1));
+  }
+
+  private stripSystemFields(entry: Record<string, any>): Record<string, any> {
+    const result = { ...entry };
+    for (const field of SYSTEM_FIELDS) delete result[field];
+    return result;
+  }
+
+  /** Returns `{ field: { from, to } }` for every field whose value changed. */
+  private diff(before: Record<string, any>, after: Record<string, any>) {
+    const changes: Record<string, { from: unknown; to: unknown }> = {};
+    for (const [field, to] of Object.entries(after)) {
+      const from = before[field];
+      const norm = (v: unknown) => (v === undefined || v === null || v === '' ? null : JSON.stringify(v));
+      if (norm(from) !== norm(to)) {
+        changes[field] = { from: from ?? null, to: to ?? null };
+      }
+    }
+    return changes;
   }
 }

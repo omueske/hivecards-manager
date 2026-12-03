@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Queen, QueenDocument } from './schemas/queen.schema';
 import { CreateQueenDto, AssignQueenDto, RemoveQueenFromHiveDto } from './dto/create-queen.dto';
+import { assertOwnedReference } from '../common/ownership';
 
 @Injectable()
 export class QueensService implements OnModuleInit {
@@ -129,6 +130,7 @@ export class QueensService implements OnModuleInit {
       this.logger.warn(`assignToHive - queen not found id=${id}`);
       throw new NotFoundException('Queen not found');
     }
+    await assertOwnedReference(this.hiveModel, dto.hiveId, userId, 'hiveId');
 
     const from = dto.from ? new Date(dto.from) : new Date();
 

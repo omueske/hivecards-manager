@@ -27,14 +27,18 @@ describe('HiveService (unit)', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [HiveService, { provide: getModelToken('Hive'), useValue: mockModel }],
+      providers: [
+        HiveService,
+        { provide: getModelToken('Hive'), useValue: mockModel },
+        { provide: getModelToken('Apiary'), useValue: { exists: jest.fn().mockResolvedValue({ _id: 'a' }) } },
+      ],
     }).compile();
 
     service = module.get<HiveService>(HiveService);
   });
 
   it('creates a hive', async () => {
-    const dto = { apiaryId: 'a1', hiveNumber: 'H-100', status: 'active' };
+    const dto = { apiaryId: '507f1f77bcf86cd799439a01', hiveNumber: 'H-100', status: 'active' };
     const res = await service.create(dto as any, 'user1');
     expect(res).toHaveProperty('id');
   });

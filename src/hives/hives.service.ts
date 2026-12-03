@@ -4,14 +4,20 @@ import { Model } from 'mongoose';
 import { Hive, HiveDocument } from './schemas/hive.schema';
 import { CreateHiveDto } from './dto/create-hive.dto';
 import { UpdateHiveDto } from './dto/update-hive.dto';
+import { Apiary, ApiaryDocument } from '../apiaries/schemas/apiary.schema';
+import { assertOwnedReference } from '../common/ownership';
 
 @Injectable()
 export class HiveService {
   private readonly logger = new Logger(HiveService.name);
-  constructor(@InjectModel(Hive.name) private hiveModel: Model<HiveDocument>) {}
+  constructor(
+    @InjectModel(Hive.name) private hiveModel: Model<HiveDocument>,
+    @InjectModel(Apiary.name) private apiaryModel: Model<ApiaryDocument>,
+  ) {}
 
   async create(dto: CreateHiveDto, userId: string) {
     this.logger.log(`Creating hive in DB hiveNumber=${dto.hiveNumber}`);
+    await assertOwnedReference(this.apiaryModel, dto.apiaryId, userId, 'apiaryId');
     const doc = new this.hiveModel({ ...dto, userId });
     await doc.save();
     this.logger.log(`Saved hive to DB id=${doc._id.toString()}`);
@@ -47,6 +53,8 @@ export class HiveService {
     if ('apiaryId' in dto && (dto.apiaryId === null || dto.apiaryId === '')) {
       delete update.apiaryId;
       (update as any).$unset = { apiaryId: 1 };
+    } else if (dto.apiaryId !== undefined) {
+      await assertOwnedReference(this.apiaryModel, dto.apiaryId, userId, 'apiaryId');
     }
     const doc = await this.hiveModel
       .findOneAndUpdate({ _id: id, userId }, update, { new: true })

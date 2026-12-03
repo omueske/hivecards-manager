@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
 
 export type BestandsbuchEntryDocument = BestandsbuchEntry & Document;
 
@@ -82,6 +82,30 @@ export class BestandsbuchEntry {
 
   @Prop({ enum: ['manual', 'inspection-sync'], default: 'manual' })
   source!: 'manual' | 'inspection-sync';
+
+  /**
+   * Soft delete: entries of the Bestandsbuch are a legal record and must stay
+   * traceable. Deleted entries keep their running number and are hidden by default.
+   */
+  @Prop({ type: Date, default: null, index: true })
+  deletedAt?: Date | null;
+
+  @Prop()
+  deletedReason?: string;
+
+  /** Change history: previous and new value of every changed field. */
+  @Prop({
+    type: [
+      {
+        _id: false,
+        changedAt: { type: Date, required: true },
+        source: { type: String },
+        changes: { type: MongooseSchema.Types.Mixed },
+      },
+    ],
+    default: [],
+  })
+  revisions?: Array<{ changedAt: Date; source?: string; changes: Record<string, { from: unknown; to: unknown }> }>;
 
   createdAt?: Date;
   updatedAt?: Date;

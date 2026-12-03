@@ -9,6 +9,7 @@ describe('BestandsbuchService (unit)', () => {
   let apiaryModel: any;
   let userModel: any;
   let inspectionModel: any;
+  let counterModel: any;
 
   beforeEach(async () => {
     model = {
@@ -22,7 +23,15 @@ describe('BestandsbuchService (unit)', () => {
       updateOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ acknowledged: true }) }),
     };
 
+    counterModel = {
+      updateOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ acknowledged: true }) }),
+      findOneAndUpdate: jest.fn().mockReturnValue({
+        lean: () => ({ exec: jest.fn().mockResolvedValue({ _id: 'u1:2026', seq: 1 }) }),
+      }),
+    };
+
     hiveModel = {
+      exists: jest.fn().mockResolvedValue({ _id: '507f1f77bcf86cd799439011' }),
       findOne: jest.fn().mockReturnValue({
         lean: () => ({
           exec: jest
@@ -62,6 +71,7 @@ describe('BestandsbuchService (unit)', () => {
         { provide: getModelToken('Apiary'), useValue: apiaryModel },
         { provide: getModelToken('User'), useValue: userModel },
         { provide: getModelToken('Inspection'), useValue: inspectionModel },
+        { provide: getModelToken('BestandsbuchCounter'), useValue: counterModel },
       ],
     }).compile();
 
@@ -121,6 +131,58 @@ describe('BestandsbuchService (unit)', () => {
         type: 'treatment',
         treatmentAgent: 'Oxuvar',
         treatmentAmount: '30 ml',
+      }),
+    );
+  });
+
+  it('takes the running number from the atomic counter', async () => {
+    counterModel.findOneAndUpdate.mockReturnValueOnce({
+      lean: () => ({ exec: jest.fn().mockResolvedValue({ _id: 'u1:2026', seq: 7 }) }),
+    });
+    const result = await service.create({ applicationDate: '2026-04-01', medicineName: 'X' }, 'u1', {
+      skipInspectionSync: true,
+    });
+    expect(result.sequenceNo).toBe(7);
+    expect(counterModel.updateOne).toHaveBeenCalledWith(
+      { _id: 'u1:2026' },
+      { $max: { seq: 0 } },
+      { upsert: true },
+    );
+  });
+
+  it('rejects hives of other users', async () => {
+    hiveModel.exists.mockResolvedValueOnce(null);
+    await expect(
+      service.create({ hiveId: '507f1f77bcf86cd799439099', applicationDate: '2026-04-01' }, 'u1'),
+    ).rejects.toThrow('hiveId');
+  });
+
+  it('soft-deletes entries instead of removing them', async () => {
+    model.findOne.mockReturnValueOnce({
+      lean: () => ({ exec: jest.fn().mockResolvedValue({ _id: 'b1', userId: 'u1' }) }),
+    });
+    await service.remove('b1', 'u1');
+    expect(model.deleteOne).not.toHaveBeenCalled();
+    expect(model.updateOne).toHaveBeenCalledWith(
+      { _id: 'b1', userId: 'u1' },
+      { $set: { deletedAt: expect.any(Date), deletedReason: 'manual' } },
+    );
+  });
+
+  it('records a revision with changed fields on update', async () => {
+    const existing = { _id: 'b1', userId: 'u1', applicationDate: '2026-03-01', year: 2026, sequenceNo: 3, amount: '10 ml', revisions: [] };
+    model.findOne.mockReturnValueOnce({ lean: () => ({ exec: jest.fn().mockResolvedValue(existing) }) });
+    model.findOneAndUpdate.mockReturnValue({ exec: jest.fn().mockResolvedValue({ ...existing, amount: '20 ml' }) });
+
+    await service.update('b1', { amount: '20 ml' }, 'u1', { skipInspectionSync: true });
+
+    const [, update] = model.findOneAndUpdate.mock.calls[0];
+    expect(update.$set).not.toHaveProperty('revisions');
+    expect(update.$set).not.toHaveProperty('_id');
+    expect(update.$push.revisions).toEqual(
+      expect.objectContaining({
+        source: 'inspection-sync',
+        changes: expect.objectContaining({ amount: { from: '10 ml', to: '20 ml' } }),
       }),
     );
   });

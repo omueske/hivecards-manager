@@ -9,10 +9,12 @@ import { Apiary, ApiarySchema } from '../apiaries/schemas/apiary.schema';
 import { User, UserSchema } from '../auth/schemas/user.schema';
 import { Inspection, InspectionSchema } from '../inspections/schemas/inspection.schema';
 
+import { BestandsbuchCounter, BestandsbuchCounterSchema } from './schemas/bestandsbuch-counter.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: BestandsbuchEntry.name, schema: BestandsbuchEntrySchema },
+      { name: BestandsbuchCounter.name, schema: BestandsbuchCounterSchema },
       { name: Hive.name, schema: HiveSchema },
       { name: Apiary.name, schema: ApiarySchema },
       { name: User.name, schema: UserSchema },

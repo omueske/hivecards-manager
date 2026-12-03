@@ -5,9 +5,9 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { AuthModule } from '../../auth/auth.module';
 import { HiveModule } from '../../hives/hives.module';
+import { ApiariesModule } from '../../apiaries/apiaries.module';
 import { MailService } from '../../mail/mail.service';
 import { Model } from 'mongoose';
-import mongoose from 'mongoose';
 import { UserDocument } from '../../auth/schemas/user.schema';
 
 jest.setTimeout(20000);
@@ -21,7 +21,7 @@ describe('Hives integration (auth + hives)', () => {
     const uri = mongod.getUri();
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [MongooseModule.forRoot(uri), AuthModule, HiveModule],
+      imports: [MongooseModule.forRoot(uri), AuthModule, HiveModule, ApiariesModule],
     })
       .overrideProvider(MailService)
       .useValue({ sendVerificationEmail: jest.fn().mockResolvedValue(null), sendPasswordResetEmail: jest.fn().mockResolvedValue(null) })
@@ -60,7 +60,12 @@ describe('Hives integration (auth + hives)', () => {
     const token = login.body.accessToken;
 
     // create hive
-    const apiaryId = new mongoose.Types.ObjectId().toHexString();
+    const apiary: any = await request(app.getHttpServer())
+      .post('/api/v1/apiaries')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Heimstand' })
+      .expect(201);
+    const apiaryId = String(apiary.body.id);
     const create: any = await request(app.getHttpServer())
       .post('/api/v1/hives')
       .set('Authorization', `Bearer ${token}`)

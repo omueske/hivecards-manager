@@ -4,6 +4,8 @@ import { Model } from 'mongoose';
 import { BreedingBookEntry, BreedingBookEntryDocument } from './schemas/breeding-book-entry.schema';
 import { CreateBreedingBookEntryDto } from './dto/create-breeding-book-entry.dto';
 import { Queen, QueenDocument } from '../queens/schemas/queen.schema';
+import { Hive, HiveDocument } from '../hives/schemas/hive.schema';
+import { assertOwnedReference } from '../common/ownership';
 
 @Injectable()
 export class BreedingBookService {
@@ -30,6 +32,8 @@ export class BreedingBookService {
     private readonly model: Model<BreedingBookEntryDocument>,
     @InjectModel(Queen.name)
     private readonly queenModel: Model<QueenDocument>,
+    @InjectModel(Hive.name)
+    private readonly hiveModel: Model<HiveDocument>,
   ) {}
 
   async findAll(userId: string, query: { queenId?: string; hiveId?: string }): Promise<any[]> {
@@ -148,6 +152,9 @@ export class BreedingBookService {
   }
 
   private async normalizeAndLink(dto: CreateBreedingBookEntryDto, userId: string): Promise<any> {
+    if (dto.hiveId) {
+      await assertOwnedReference(this.hiveModel, dto.hiveId, userId, 'hiveId');
+    }
     const code1a = this.buildCode1A(dto);
     const matingType = this.toQueenMatingType(dto);
     const queenColor = this.yearToQueenColor(dto.j1a);

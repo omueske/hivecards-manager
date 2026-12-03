@@ -4,10 +4,12 @@ import * as request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import mongoose from 'mongoose';
 import { AuthModule } from '../../auth/auth.module';
 import { HiveModule } from '../../hives/hives.module';
 import { InspectionsModule } from '../../inspections/inspections.module';
+import { ApiariesModule } from '../../apiaries/apiaries.module';
+import { QueensModule } from '../../queens/queens.module';
+import { BestandsbuchModule } from '../../bestandsbuch/bestandsbuch.module';
 import { MailService } from '../../mail/mail.service';
 import { UserDocument } from '../../auth/schemas/user.schema';
 import { configureApp } from '../../common/configure-app';
@@ -39,10 +41,37 @@ describe('Security hardening (integration)', () => {
     return { token: login.body.accessToken as string, cookie: refreshCookie(login), id: String(user!._id) };
   }
 
+  async function createApiary(token: string): Promise<string> {
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/apiaries')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Stand' })
+      .expect(201);
+    return String(res.body.id);
+  }
+
+  async function createHive(token: string, hiveNumber = 'H-1'): Promise<string> {
+    const apiaryId = await createApiary(token);
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/hives')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ hiveNumber, apiaryId })
+      .expect(201);
+    return String(res.body.id);
+  }
+
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [MongooseModule.forRoot(mongod.getUri()), AuthModule, HiveModule, InspectionsModule],
+      imports: [
+        MongooseModule.forRoot(mongod.getUri()),
+        AuthModule,
+        HiveModule,
+        InspectionsModule,
+        ApiariesModule,
+        QueensModule,
+        BestandsbuchModule,
+      ],
     })
       .overrideProvider(MailService)
       .useValue({
@@ -82,15 +111,10 @@ describe('Security hardening (integration)', () => {
 
   it('strips userId from update payloads (no mass assignment)', async () => {
     const owner = await createUser(`owner+${Date.now()}@example.com`);
-    const apiaryId = new mongoose.Types.ObjectId().toHexString();
-    const created = await request(app.getHttpServer())
-      .post('/api/v1/hives')
-      .set('Authorization', `Bearer ${owner.token}`)
-      .send({ hiveNumber: 'H-1', apiaryId })
-      .expect(201);
+    const hiveId = await createHive(owner.token);
 
     const updated = await request(app.getHttpServer())
-      .put(`/api/v1/hives/${created.body.id}`)
+      .put(`/api/v1/hives/${hiveId}`)
       .set('Authorization', `Bearer ${owner.token}`)
       .send({ notes: 'ok', userId: 'someone-else' })
       .expect(200);
@@ -100,12 +124,7 @@ describe('Security hardening (integration)', () => {
 
   it('validates update payload types', async () => {
     const owner = await createUser(`types+${Date.now()}@example.com`);
-    const apiaryId = new mongoose.Types.ObjectId().toHexString();
-    const created = await request(app.getHttpServer())
-      .post('/api/v1/hives')
-      .set('Authorization', `Bearer ${owner.token}`)
-      .send({ hiveNumber: 'H-2', apiaryId })
-      .expect(201);
+    const created = { body: { id: await createHive(owner.token, 'H-2') } };
 
     await request(app.getHttpServer())
       .put(`/api/v1/hives/${created.body.id}`)
@@ -213,5 +232,135 @@ describe('Security hardening (integration)', () => {
       .post('/api/v1/auth/refresh')
       .set('Cookie', [refreshCookie(ok)])
       .expect(201);
+  });
+
+  describe('ownership of references', () => {
+    it('rejects references to resources of other users', async () => {
+      const alice = await createUser(`alice+${Date.now()}@example.com`);
+      const bob = await createUser(`bob+${Date.now()}@example.com`);
+      const aliceApiary = await createApiary(alice.token);
+      const aliceHive = await createHive(alice.token);
+      const bobHive = await createHive(bob.token);
+      const auth = { Authorization: `Bearer ${bob.token}` };
+
+      // hive in Alice's apiary
+      await request(app.getHttpServer())
+        .post('/api/v1/hives')
+        .set(auth)
+        .send({ hiveNumber: 'X', apiaryId: aliceApiary })
+        .expect(400);
+      // move own hive into Alice's apiary
+      await request(app.getHttpServer())
+        .put(`/api/v1/hives/${bobHive}`)
+        .set(auth)
+        .send({ apiaryId: aliceApiary })
+        .expect(400);
+      // inspection on Alice's hive
+      await request(app.getHttpServer())
+        .post('/api/v1/inspections')
+        .set(auth)
+        .send({ hiveId: aliceHive, date: '2026-05-01' })
+        .expect(400);
+      // Bestandsbuch entry for Alice's hive
+      await request(app.getHttpServer())
+        .post('/api/v1/bestandsbuch')
+        .set(auth)
+        .send({ hiveId: aliceHive, applicationDate: '2026-05-01' })
+        .expect(400);
+      // assign own queen to Alice's hive
+      const queen = await request(app.getHttpServer()).post('/api/v1/queens').set(auth).send({}).expect(201);
+      await request(app.getHttpServer())
+        .post(`/api/v1/queens/${queen.body.id}/assign`)
+        .set(auth)
+        .send({ hiveId: aliceHive })
+        .expect(400);
+
+      // own references still work
+      await request(app.getHttpServer())
+        .post('/api/v1/inspections')
+        .set(auth)
+        .send({ hiveId: bobHive, date: '2026-05-01' })
+        .expect(201);
+    });
+  });
+
+  describe('Bestandsbuch', () => {
+    it('assigns distinct running numbers to concurrent entries', async () => {
+      const user = await createUser(`seq+${Date.now()}@example.com`);
+      const results = await Promise.all(
+        Array.from({ length: 8 }, () =>
+          request(app.getHttpServer())
+            .post('/api/v1/bestandsbuch')
+            .set('Authorization', `Bearer ${user.token}`)
+            .send({ applicationDate: '2026-06-01', medicineName: 'Oxalsäure' }),
+        ),
+      );
+      const numbers = results.map((r) => r.body.sequenceNo).sort((a, b) => a - b);
+      expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    });
+
+    it('soft-deletes entries, keeps their number and records revisions', async () => {
+      const user = await createUser(`audit+${Date.now()}@example.com`);
+      const auth = { Authorization: `Bearer ${user.token}` };
+      const first = await request(app.getHttpServer())
+        .post('/api/v1/bestandsbuch')
+        .set(auth)
+        .send({ applicationDate: '2026-07-01', medicineName: 'A', amount: '10 ml' })
+        .expect(201);
+
+      const updated = await request(app.getHttpServer())
+        .put(`/api/v1/bestandsbuch/${first.body.id}`)
+        .set(auth)
+        .send({ amount: '20 ml' })
+        .expect(200);
+      expect(updated.body.revisions).toHaveLength(1);
+      expect(updated.body.revisions[0].changes.amount).toEqual({ from: '10 ml', to: '20 ml' });
+
+      await request(app.getHttpServer()).delete(`/api/v1/bestandsbuch/${first.body.id}`).set(auth).expect(200);
+
+      const visible = await request(app.getHttpServer()).get('/api/v1/bestandsbuch').set(auth).expect(200);
+      expect(visible.body).toHaveLength(0);
+      const all = await request(app.getHttpServer())
+        .get('/api/v1/bestandsbuch?includeDeleted=true')
+        .set(auth)
+        .expect(200);
+      expect(all.body).toHaveLength(1);
+      expect(all.body[0].deletedAt).toBeTruthy();
+
+      // the deleted entry's number is not reused
+      const next = await request(app.getHttpServer())
+        .post('/api/v1/bestandsbuch')
+        .set(auth)
+        .send({ applicationDate: '2026-07-02', medicineName: 'B' })
+        .expect(201);
+      expect(next.body.sequenceNo).toBe(first.body.sequenceNo + 1);
+
+      // deleted entries cannot be edited
+      await request(app.getHttpServer())
+        .put(`/api/v1/bestandsbuch/${first.body.id}`)
+        .set(auth)
+        .send({ amount: '30 ml' })
+        .expect(404);
+    });
+  });
+
+  it('admin user deletion removes Bestandsbuch data of that user', async () => {
+    const admin = await createUser(`deladmin+${Date.now()}@example.com`, 'admin');
+    const victim = await createUser(`delvictim+${Date.now()}@example.com`);
+    await request(app.getHttpServer())
+      .post('/api/v1/bestandsbuch')
+      .set('Authorization', `Bearer ${victim.token}`)
+      .send({ applicationDate: '2026-08-01', medicineName: 'C' })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/users/${victim.id}`)
+      .set('Authorization', `Bearer ${admin.token}`)
+      .expect(200);
+
+    const bb = app.get<Model<any>>(getModelToken('BestandsbuchEntry'));
+    const counters = app.get<Model<any>>(getModelToken('BestandsbuchCounter'));
+    expect(await bb.countDocuments({ userId: victim.id })).toBe(0);
+    expect(await counters.countDocuments({ _id: { $regex: `^${victim.id}:` } })).toBe(0);
   });
 });

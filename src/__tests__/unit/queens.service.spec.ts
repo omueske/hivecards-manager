@@ -24,8 +24,8 @@ describe('QueensService (unit)', () => {
       providers: [
         QueensService,
         { provide: getModelToken('Queen'), useValue: mockModel },
-        // hiveModel is only used in migration; can be empty
-        { provide: getModelToken('Hive'), useValue: {} },
+        // hiveModel: migration + ownership check of assignments
+        { provide: getModelToken('Hive'), useValue: { exists: jest.fn().mockResolvedValue({ _id: 'h' }) } },
       ],
     }).compile();
 
@@ -62,23 +62,23 @@ describe('QueensService (unit)', () => {
 
   it('assignToHive throws if queen missing', async () => {
     (mockModel as any).findOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(null) });
-    await expect(service.assignToHive('x', { hiveId: 'h' } as any, 'u')).rejects.toThrow(NotFoundException);
+    await expect(service.assignToHive('x', { hiveId: '507f1f77bcf86cd799439abc' } as any, 'u')).rejects.toThrow(NotFoundException);
   });
 
   it('assignToHive handles existing queen displacement', async () => {
     const queen: any = { _id: 'q', hiveHistory: [{ hiveId: 'old', to: null }], status: '', save: jest.fn(), markModified: jest.fn() };
     queen.toObject = () => ({ ...queen });
-    const other: any = { _id: 'o', hiveHistory: [{ hiveId: 'h', to: null }], status: 'active', save: jest.fn(), markModified: jest.fn() };
+    const other: any = { _id: 'o', hiveHistory: [{ hiveId: '507f1f77bcf86cd799439abc', to: null }], status: 'active', save: jest.fn(), markModified: jest.fn() };
     other.toObject = () => ({ ...other });
     (mockModel as any).findOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(queen) });
     (mockModel as any).find.mockReturnValue({ exec: jest.fn().mockResolvedValue([other]) });
-    const res = await service.assignToHive('q', { hiveId: 'h' } as any, 'u');
+    const res = await service.assignToHive('q', { hiveId: '507f1f77bcf86cd799439abc' } as any, 'u');
     expect(res).toHaveProperty('id');
     expect(other.status).toBe('spare');
   });
 
   it('removeFromHive sets to and spare', async () => {
-    const queen: any = { _id: 'q', hiveHistory: [{ hiveId: 'h', to: null }], status: 'active', save: jest.fn(), markModified: jest.fn() };
+    const queen: any = { _id: 'q', hiveHistory: [{ hiveId: '507f1f77bcf86cd799439abc', to: null }], status: 'active', save: jest.fn(), markModified: jest.fn() };
     queen.toObject = () => ({ ...queen });
     (mockModel as any).findOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(queen) });
     const res = await service.removeFromHive('q', {} as any, 'u');
@@ -86,7 +86,7 @@ describe('QueensService (unit)', () => {
   });
 
   it('removeFromHive does nothing when already spare', async () => {
-    const queen: any = { _id: 'q', hiveHistory: [{ hiveId: 'h', to: new Date() }], status: 'spare', save: jest.fn(), markModified: jest.fn() };
+    const queen: any = { _id: 'q', hiveHistory: [{ hiveId: '507f1f77bcf86cd799439abc', to: new Date() }], status: 'spare', save: jest.fn(), markModified: jest.fn() };
     queen.toObject = () => ({ ...queen });
     (mockModel as any).findOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(queen) });
     const res = await service.removeFromHive('q', {} as any, 'u');
