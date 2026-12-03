@@ -20,9 +20,9 @@ jobs:
     name: Backend – lint, typecheck, tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -46,9 +46,9 @@ jobs:
     name: Frontend – tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -60,7 +60,7 @@ jobs:
       - name: Install dependencies
         run: |
           npm ci
-          npm --prefix frontend install
+          npm --prefix frontend ci
 
       - name: Unit tests
         run: npm --prefix frontend run test:unit:ci
