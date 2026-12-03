@@ -109,47 +109,13 @@ describe('User Store', () => {
     expect(store.token).toBe(newToken)
   })
 
-  it('clears token and redirects on expired callback', () => {
+  it('clears the token on the expired callback (redirect is done by tokenRefresh)', () => {
     const store = useUserStore()
     store.setToken('expired-token')
-    
-    // Mock window.location
-    const originalLocation = window.location
-    delete (window as any).location
-    window.location = { ...originalLocation, pathname: '/hives', href: '' } as any
-    
-    // Get callbacks from the mock module
-    const callbacks = (tokenRefreshModule as any).__getCallbacks()
-    
-    // Simulate token expired callback
-    callbacks.onExpired()
-    
-    expect(store.token).toBe(null)
-    expect(window.location.href).toBe('/login')
-    
-    // Restore
-    window.location = originalLocation
-  })
 
-  it('does not redirect if already on login page', () => {
-    const store = useUserStore()
-    store.setToken('expired-token')
-    
-    // Mock window.location
-    const originalLocation = window.location
-    delete (window as any).location
-    window.location = { ...originalLocation, pathname: '/login', href: '/login' } as any
-    
-    // Get callbacks from the mock module
     const callbacks = (tokenRefreshModule as any).__getCallbacks()
-    
-    // Simulate token expired callback
     callbacks.onExpired()
-    
+
     expect(store.token).toBe(null)
-    expect(window.location.href).toBe('/login') // Should remain unchanged
-    
-    // Restore
-    window.location = originalLocation
   })
 })

@@ -24,7 +24,7 @@
                 dense
                 type="password"
                 autocomplete="current-password"
-                :rules="[(v: string) => !!v || $t('auth.current_password_required')]"
+                :rules="[(v) => !!v || $t('auth.current_password_required')]"
               />
 
               <q-card flat bordered class="q-pa-md q-mt-sm">
@@ -219,9 +219,9 @@
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { getToken, setToken } from '../auth/token';
-import { scheduleRefresh } from '../auth/tokenRefresh';
-import { OpenAPI } from '../api-client/core/OpenAPI';
+import { getToken } from '../auth/token';
+import { refreshAccessToken } from '../auth/tokenRefresh';
+import { apiFetch } from '../auth/http';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 
@@ -312,59 +312,6 @@ const dateModeOptions = computed(() => [
   { label: t('profile.date_mode_week'), value: 'week' },
 ]);
 
-function getApiBase() {
-  return OpenAPI.BASE || (import.meta as any).env?.VITE_API_BASE || '';
-}
-
-async function tryRefreshAccessToken() {
-  const base = getApiBase();
-  const refreshRes = await fetch(base + '/api/v1/auth/refresh', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (!refreshRes.ok) return false;
-  const body = await refreshRes.json();
-  if (!body?.accessToken) return false;
-  setToken(body.accessToken);
-  scheduleRefresh(body.accessToken);
-  return true;
-}
-
-async function authorizedFetch(path: string, init?: RequestInit): Promise<Response> {
-  const base = getApiBase();
-  const token = getToken();
-  const first = await fetch(base + path, {
-    ...init,
-    headers: {
-      ...(init?.headers as Record<string, string> | undefined),
-      Authorization: token ? `Bearer ${token}` : '',
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-  });
-
-  if (first.status !== 401 && first.status !== 403) {
-    return first;
-  }
-
-  const refreshed = await tryRefreshAccessToken();
-  if (!refreshed) {
-    return first;
-  }
-
-  const retryToken = getToken();
-  return fetch(base + path, {
-    ...init,
-    headers: {
-      ...(init?.headers as Record<string, string> | undefined),
-      Authorization: retryToken ? `Bearer ${retryToken}` : '',
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-  });
-}
-
 // --- Token decode ---
 function parseJwt(token: string): Record<string, any> | null {
   try {
@@ -439,7 +386,7 @@ const nextRefreshLabel = computed(() => {
 async function fetchProfile() {
   loading.value = true;
   try {
-    const res = await authorizedFetch('/api/v1/users/me');
+    const res = await apiFetch('/api/v1/users/me');
     if (res.ok) {
       const data = await res.json();
       form.value.email = data.email || '';
@@ -480,7 +427,7 @@ async function fetchProfile() {
 
 async function fetchBreederAssociations() {
   try {
-    const res = await authorizedFetch('/api/v1/users/breeder-associations');
+    const res = await apiFetch('/api/v1/users/breeder-associations');
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data)) {
@@ -520,7 +467,7 @@ async function submit() {
       payload.password = form.value.password;
       payload.currentPassword = form.value.currentPassword;
     }
-    const res = await authorizedFetch('/api/v1/users/me', {
+    const res = await apiFetch('/api/v1/users/me', {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
@@ -547,19 +494,10 @@ async function submit() {
 async function refreshNow() {
   refreshing.value = true;
   try {
-    const base = OpenAPI.BASE || ((import.meta as any).env?.VITE_API_BASE ?? '');
-    const resp = await fetch(base + '/api/v1/auth/refresh', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-    });
-    if (resp.ok) {
-      const body = await resp.json();
-      if (body?.accessToken) {
-        setToken(body.accessToken);
-        scheduleRefresh(body.accessToken);
-        $q.notify({ type: 'positive', message: t('profile.refresh_success') });
-      }
+    // stores + reschedules the new token and updates the user store
+    const token = await refreshAccessToken();
+    if (token) {
+      $q.notify({ type: 'positive', message: t('profile.refresh_success') });
     } else {
       $q.notify({ type: 'negative', message: t('profile.refresh_failed') });
     }

@@ -19,6 +19,8 @@
 - every Bestandsbuch change is recorded as a revision (field, old and new value, manual or from inspection)
 - Bestandsbuch running numbers come from an atomic counter per user and year (no duplicates on concurrent entries)
 - archiving a hive closes the assignment of its queen and sets the queen to spare
+- expired or revoked sessions are handled centrally: on 401 the frontend refreshes the access token once and repeats the request; if that fails, it logs out and returns to the page after the next login
+- all frontend API calls use one base URL and one fetch helper (`auth/http.ts`) instead of per-page wrappers
 
 ### Security
 - Content-Security-Policy enabled (only own scripts, Google Fonts for icons; Swagger UI excluded); `upgrade-insecure-requests` only with `COOKIE_SECURE=true`
@@ -38,6 +40,7 @@
 - missing/invalid tokens return 401 instead of 403; malformed ids return 400 instead of 500
 - logout redirect respects the deployment base path
 - frontend Changelog test (Vite fs allow list in vitest config)
+- token refresh, "forgot password" and "reset password" used the wrong API base URL in local development
 
 ### CI
 - new CI workflow running lint, typecheck, backend unit/integration and frontend tests

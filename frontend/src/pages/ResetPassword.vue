@@ -106,6 +106,7 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
+import { apiFetch } from '../auth/http';
 
 export default {
   setup() {
@@ -131,7 +132,7 @@ export default {
       if (!canSubmit.value) return;
       loading.value = true;
       try {
-        await fetch('/api/v1/auth/reset-password', {
+        await apiFetch('/api/v1/auth/reset-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: token.value, password: password.value }),

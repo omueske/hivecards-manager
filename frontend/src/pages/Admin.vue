@@ -201,8 +201,8 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
-import { OpenAPI } from '../api-client/core/OpenAPI';
 import { getToken } from '../auth/token';
+import { apiFetch } from '../auth/http';
 
 type UserItem = {
   id: string;
@@ -284,8 +284,6 @@ const filteredUsers = computed(() => {
   });
 });
 
-const base = computed(() => OpenAPI.BASE || ((import.meta as any).env?.VITE_API_BASE ?? ''));
-
 const myUserId = computed(() => {
   try {
     const token = getToken();
@@ -298,16 +296,7 @@ const myUserId = computed(() => {
 });
 
 async function adminFetch(path: string, init: RequestInit = {}) {
-  const token = getToken();
-  const resp = await fetch(base.value + path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      Authorization: token ? `Bearer ${token}` : '',
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
-  });
+  const resp = await apiFetch(path, init);
 
   if (!resp.ok) {
     const text = await resp.text();

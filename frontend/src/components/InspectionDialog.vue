@@ -220,8 +220,7 @@ import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { DefaultService } from '../api-client/services/DefaultService';
-import { OpenAPI } from '../api-client/core/OpenAPI';
-import { getToken } from '../auth/token';
+import { apiFetch } from '../auth/http';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -267,11 +266,7 @@ export default {
 
     async function loadAgents(category: 'treatment' | 'feeding') {
       try {
-        const base = OpenAPI.BASE || '';
-        const token = getToken();
-        const res = await fetch(`${base}/api/v1/treatment-agents?category=${category}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await apiFetch(`/api/v1/treatment-agents?category=${category}`);
         if (res.ok) {
           const raw = await res.json();
           const data: { id: string; name: string }[] = Array.isArray(raw) ? raw : raw?.items || [];
@@ -290,11 +285,8 @@ export default {
       if (!name) return;
       addingAgent.value = true;
       try {
-        const base = OpenAPI.BASE || '';
-        const token = getToken();
-        const res = await fetch(`${base}/api/v1/treatment-agents`, {
+        const res = await apiFetch('/api/v1/treatment-agents', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ name, category }),
         });
         if (res.ok) {
@@ -459,11 +451,8 @@ export default {
 
         let res: any;
         if (editing.value) {
-          const base = OpenAPI.BASE || '';
-          const token = getToken();
-          const response = await fetch(`${base}/api/v1/inspections/${props.inspection.id}`, {
+          const response = await apiFetch(`/api/v1/inspections/${props.inspection.id}`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify(payload),
           });
           if (!response.ok) {

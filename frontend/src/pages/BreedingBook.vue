@@ -329,8 +329,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
-import { getToken } from '../auth/token';
-import { OpenAPI } from '../api-client/core/OpenAPI';
+import { apiFetch, apiJson } from '../auth/http';
 
 const { t } = useI18n();
 const $q = useQuasar();
@@ -642,34 +641,15 @@ function buildBomiSeriesFromDefined() {
   return series;
 }
 
-async function api(path: string, method = 'GET', body?: any) {
-  const token = getToken();
-  const base = OpenAPI.BASE || '';
-  const res = await fetch(base + path, {
-    method,
-    headers: {
-      Authorization: token ? `Bearer ${token}` : '',
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(err || `HTTP ${res.status}`);
-  }
-  if (res.status === 204) return null;
-  return await res.json();
-}
 
 async function loadAll() {
   loading.value = true;
   try {
     const [entriesRes, queensRes, hivesRes, meRes] = await Promise.all([
-      api('/api/v1/breeding-book'),
-      api('/api/v1/queens'),
-      api('/api/v1/hives?page=1&limit=200'),
-      api('/api/v1/users/me'),
+      apiJson('/api/v1/breeding-book'),
+      apiJson('/api/v1/queens'),
+      apiJson('/api/v1/hives?page=1&limit=200'),
+      apiJson('/api/v1/users/me'),
     ]);
 
     entries.value = Array.isArray(entriesRes) ? entriesRes : [];
@@ -757,10 +737,10 @@ async function save() {
     };
 
     if (editing.value?.id) {
-      await api(`/api/v1/breeding-book/${editing.value.id}`, 'PUT', payload);
+      await apiJson(`/api/v1/breeding-book/${editing.value.id}`, 'PUT', payload);
       $q.notify({ type: 'positive', message: t('messages.updated') });
     } else {
-      await api('/api/v1/breeding-book', 'POST', payload);
+      await apiJson('/api/v1/breeding-book', 'POST', payload);
       $q.notify({ type: 'positive', message: t('messages.created') });
     }
 
@@ -781,7 +761,7 @@ function confirmDelete(entry: any) {
 async function doDelete() {
   if (!deleting.value?.id) return;
   try {
-    await api(`/api/v1/breeding-book/${deleting.value.id}`, 'DELETE');
+    await apiJson(`/api/v1/breeding-book/${deleting.value.id}`, 'DELETE');
     deleteDialogVisible.value = false;
     deleting.value = null;
     await loadAll();
@@ -797,15 +777,7 @@ function pickCsv() {
 
 async function exportCsv() {
   try {
-    const token = getToken();
-    const base = OpenAPI.BASE || '';
-    const res = await fetch(base + '/api/v1/breeding-book/export-csv', {
-      method: 'GET',
-      headers: {
-        Authorization: token ? `Bearer ${token}` : '',
-      },
-      credentials: 'include',
-    });
+    const res = await apiFetch('/api/v1/breeding-book/export-csv');
 
     if (!res.ok) {
       const err = await res.text();
@@ -840,7 +812,7 @@ async function onCsvSelected(event: Event) {
   try {
     const csvContent = await file.text();
     csvPendingContent.value = csvContent;
-    const preview = await api('/api/v1/breeding-book/preview-csv', 'POST', { csvContent });
+    const preview = await apiJson('/api/v1/breeding-book/preview-csv', 'POST', { csvContent });
     csvPreview.value = {
       total: preview?.total ?? 0,
       valid: preview?.valid ?? 0,
@@ -859,7 +831,7 @@ async function onCsvSelected(event: Event) {
 async function confirmCsvImport() {
   if (!csvPendingContent.value) return;
   try {
-    const result = await api('/api/v1/breeding-book/import-csv', 'POST', {
+    const result = await apiJson('/api/v1/breeding-book/import-csv', 'POST', {
       csvContent: csvPendingContent.value,
     });
     await loadAll();
