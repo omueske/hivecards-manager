@@ -107,7 +107,7 @@ export class QueensService implements OnModuleInit {
   async update(id: string, dto: Partial<CreateQueenDto>, userId: string): Promise<any> {
     this.logger.log(`Updating queen id=${id}`);
     const doc = await this.queenModel
-      .findOneAndUpdate({ _id: id, userId }, { $set: dto }, { new: true, lean: true })
+      .findOneAndUpdate({ _id: id, userId }, { $set: dto }, { returnDocument: 'after', lean: true })
       .exec();
     if (!doc) {
       this.logger.warn(`Update failed - queen not found or not owned id=${id}`);

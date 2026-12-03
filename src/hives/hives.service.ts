@@ -59,7 +59,7 @@ export class HiveService {
       await assertOwnedReference(this.apiaryModel, dto.apiaryId, userId, 'apiaryId');
     }
     const doc = await this.hiveModel
-      .findOneAndUpdate({ _id: id, userId }, update, { new: true })
+      .findOneAndUpdate({ _id: id, userId }, update, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!doc) {
@@ -75,7 +75,7 @@ export class HiveService {
   async remove(id: string, userId: string) {
     this.logger.debug(`DB archive hive id=${id}`);
     const doc = await this.hiveModel
-      .findOneAndUpdate({ _id: id, userId }, { status: 'archived' }, { new: true })
+      .findOneAndUpdate({ _id: id, userId }, { status: 'archived' }, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!doc) {

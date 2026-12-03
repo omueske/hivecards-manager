@@ -7,6 +7,8 @@
 - raise the `mailparser` override to 3.15.2 (fixes vulnerable mailparser → html-to-text → deepmerge-ts chain)
 - vue-i18n 9 → 11 (frontend npm audit: 0 vulnerabilities); messages are compiled without `new Function`
 - npm audit (production): backend 59 → 35 (no critical, 1 high left: nodemailer), frontend 12 → 4 (only vue-i18n 9 left)
+- mongoose 7 → 9 (MongoDB driver 7): `findOneAndUpdate` uses `returnDocument: 'after'`; **requires MongoDB server ≥ 6.0 and Node ≥ 20.19**
+- jest runs with `--experimental-vm-modules` (the MongoDB driver 7 loads `os` via dynamic `import()`, otherwise the handshake is sent without client metadata)
 
 ### Added
 - Bestandsbuch: "Show deleted" toggle and change history dialog per entry
