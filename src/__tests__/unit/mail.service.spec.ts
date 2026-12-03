@@ -13,7 +13,7 @@ describe('MailService (unit)', () => {
   });
 
   it('sends verification email successfully', async () => {
-    mailer.sendMail.mockResolvedValue({});
+    mailer.sendMail.mockResolvedValue({} as any);
     await expect(service.sendVerificationEmail('user@example.com', 'token123', 'John')).resolves.toBeUndefined();
     expect(mailer.sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -35,7 +35,7 @@ describe('MailService (unit)', () => {
   });
 
   it('sends password reset email successfully', async () => {
-    mailer.sendMail.mockResolvedValue({});
+    mailer.sendMail.mockResolvedValue({} as any);
     await expect(service.sendPasswordResetEmail('foo@bar.com', 'xyz', 'Jane')).resolves.toBeUndefined();
     expect(mailer.sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -57,7 +57,7 @@ describe('MailService (unit)', () => {
   });
 
   it('sends verification email without username (backward compatibility)', async () => {
-    mailer.sendMail.mockResolvedValue({});
+    mailer.sendMail.mockResolvedValue({} as any);
     await expect(service.sendVerificationEmail('user@example.com', 'token123')).resolves.toBeUndefined();
     expect(mailer.sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -72,7 +72,7 @@ describe('MailService (unit)', () => {
   });
 
   it('sends password reset email without username (backward compatibility)', async () => {
-    mailer.sendMail.mockResolvedValue({});
+    mailer.sendMail.mockResolvedValue({} as any);
     await expect(service.sendPasswordResetEmail('foo@bar.com', 'xyz')).resolves.toBeUndefined();
     expect(mailer.sendMail).toHaveBeenCalledWith(
       expect.objectContaining({

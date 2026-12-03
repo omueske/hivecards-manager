@@ -18,7 +18,7 @@
     "start:prod": "node dist/main.js"
   },
   "dependencies": {
-    "@nestjs-modules/mailer": "^2.3.10",
+    "@nestjs-modules/mailer": "^4.0.0",
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/mongoose": "^11.0.4",
@@ -35,7 +35,7 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^7.8.14",
-    "nodemailer": "^9.1.1",
+    "nodemailer": "^10.6.3",
     "reflect-metadata": "^0.1.14",
     "rxjs": "^7.8.2",
     "swagger-ui-express": "^4.6.3"
@@ -71,6 +71,9 @@
     "brace-expansion@^1.1.7": "1.1.16",
     "mailparser": "3.15.2",
     "linkify-it": "5.0.2",
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "@nestjs-modules/mailer": {
+      "glob": "14.0.7"
+    }
   }
 }
