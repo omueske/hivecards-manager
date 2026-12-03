@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     // Changelog.vue imports ../CHANGELOG.md from the repo root
-    fs: { allow: [resolve(__dirname, '..'), __dirname] },
+    fs: { allow: [resolve(import.meta.dirname, '..'), import.meta.dirname] },
   },
   test: {
     environment: 'jsdom',

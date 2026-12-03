@@ -16,6 +16,6 @@ if (typeof window !== 'undefined' && !('Vue' in window)) {
   (window as any).Vue = Vue;
 }
 
-// jsdom globals are automatically provided by jest-environment-jsdom
+// jsdom globals are provided by the vitest jsdom environment
 // but you can add any additional helpers here if needed
 
