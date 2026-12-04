@@ -16,13 +16,13 @@ export class AuthService {
 
     /**
      * Register a new user
-     * @param requestBody 
+     * @param requestBody
      * @returns User User registered (email verification sent)
      * @throws ApiError
      */
     public static postApiV1AuthRegister(
-requestBody: RegisterRequest,
-): CancelablePromise<User> {
+        requestBody: RegisterRequest,
+    ): CancelablePromise<User> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/auth/register',
@@ -36,13 +36,13 @@ requestBody: RegisterRequest,
 
     /**
      * Login  returns access token; sets HttpOnly refresh cookie
-     * @param requestBody 
+     * @param requestBody
      * @returns AuthResponse Access token
      * @throws ApiError
      */
     public static postApiV1AuthLogin(
-requestBody: LoginRequest,
-): CancelablePromise<AuthResponse> {
+        requestBody: LoginRequest,
+    ): CancelablePromise<AuthResponse> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/auth/login',
@@ -72,8 +72,8 @@ requestBody: LoginRequest,
      * @throws ApiError
      */
     public static postApiV1AuthLogout(): CancelablePromise<{
-ok?: boolean;
-}> {
+        ok?: boolean;
+    }> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/auth/logout',
@@ -82,13 +82,13 @@ ok?: boolean;
 
     /**
      * Request password reset email
-     * @param requestBody 
+     * @param requestBody
      * @returns any Email sent (always returns 200 to avoid enumeration)
      * @throws ApiError
      */
     public static postApiV1AuthForgotPassword(
-requestBody: ForgotPasswordRequest,
-): CancelablePromise<any> {
+        requestBody: ForgotPasswordRequest,
+    ): CancelablePromise<any> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/auth/forgot-password',
@@ -99,13 +99,13 @@ requestBody: ForgotPasswordRequest,
 
     /**
      * Reset password with token from email
-     * @param requestBody 
+     * @param requestBody
      * @returns any Password reset successful
      * @throws ApiError
      */
     public static postApiV1AuthResetPassword(
-requestBody: ResetPasswordRequest,
-): CancelablePromise<any> {
+        requestBody: ResetPasswordRequest,
+    ): CancelablePromise<any> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/auth/reset-password',
@@ -119,13 +119,13 @@ requestBody: ResetPasswordRequest,
 
     /**
      * Verify email address (redirect link from email)
-     * @param token 
-     * @returns void 
+     * @param token
+     * @returns void
      * @throws ApiError
      */
     public static getApiV1AuthVerifyEmail(
-token: string,
-): CancelablePromise<void> {
+        token: string,
+    ): CancelablePromise<void> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/auth/verify-email',

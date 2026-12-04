@@ -17,15 +17,15 @@ export class AdminService {
 
     /**
      * Change the role of a user (admin only); ends the user's sessions
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns UserRole Updated user
      * @throws ApiError
      */
     public static putApiV1UsersRole(
-id: string,
-requestBody: UpdateRoleRequest,
-): CancelablePromise<UserRole> {
+        id: string,
+        requestBody: UpdateRoleRequest,
+    ): CancelablePromise<UserRole> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/users/{id}/role',
@@ -58,13 +58,13 @@ requestBody: UpdateRoleRequest,
 
     /**
      * Create a user
-     * @param requestBody 
+     * @param requestBody
      * @returns AdminUser Created user
      * @throws ApiError
      */
     public static postApiV1AdminUsers(
-requestBody: AdminCreateUserRequest,
-): CancelablePromise<AdminUser> {
+        requestBody: AdminCreateUserRequest,
+    ): CancelablePromise<AdminUser> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/admin/users',
@@ -78,15 +78,15 @@ requestBody: AdminCreateUserRequest,
 
     /**
      * Update a user
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns AdminUser Updated user
      * @throws ApiError
      */
     public static putApiV1AdminUsers(
-id: string,
-requestBody: AdminUpdateUserRequest,
-): CancelablePromise<AdminUser> {
+        id: string,
+        requestBody: AdminUpdateUserRequest,
+    ): CancelablePromise<AdminUser> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/admin/users/{id}',
@@ -103,15 +103,15 @@ requestBody: AdminUpdateUserRequest,
 
     /**
      * Delete a user and all of their data
-     * @param id 
+     * @param id
      * @returns any Deleted
      * @throws ApiError
      */
     public static deleteApiV1AdminUsers(
-id: string,
-): CancelablePromise<{
-ok?: boolean;
-}> {
+        id: string,
+    ): CancelablePromise<{
+        ok?: boolean;
+    }> {
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v1/admin/users/{id}',
@@ -126,13 +126,13 @@ ok?: boolean;
 
     /**
      * List all resources of a user
-     * @param id 
+     * @param id
      * @returns AdminUserResources Resources and counts
      * @throws ApiError
      */
     public static getApiV1AdminUsersResources(
-id: string,
-): CancelablePromise<AdminUserResources> {
+        id: string,
+    ): CancelablePromise<AdminUserResources> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/admin/users/{id}/resources',
@@ -144,19 +144,19 @@ id: string,
 
     /**
      * Update a resource of a user (fields of the resource type; id, userId and timestamps are ignored)
-     * @param id 
-     * @param type 
-     * @param resourceId 
-     * @param requestBody 
+     * @param id
+     * @param type
+     * @param resourceId
+     * @param requestBody
      * @returns any Updated resource
      * @throws ApiError
      */
     public static putApiV1AdminUsersResources(
-id: string,
-type: 'apiaries' | 'hives' | 'queens' | 'inspections' | 'treatmentAgents',
-resourceId: string,
-requestBody: any,
-): CancelablePromise<any> {
+        id: string,
+        type: 'apiaries' | 'hives' | 'queens' | 'inspections' | 'treatmentAgents',
+        resourceId: string,
+        requestBody: any,
+    ): CancelablePromise<any> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/admin/users/{id}/resources/{type}/{resourceId}',

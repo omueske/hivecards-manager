@@ -12,13 +12,13 @@ export class TreatmentAgentsService {
 
     /**
      * List custom treatment/feeding agents for the current user
-     * @param category 
+     * @param category
      * @returns TreatmentAgent List of agents
      * @throws ApiError
      */
     public static getApiV1TreatmentAgents(
-category: 'treatment' | 'feeding' = 'treatment',
-): CancelablePromise<Array<TreatmentAgent>> {
+        category: 'treatment' | 'feeding' = 'treatment',
+    ): CancelablePromise<Array<TreatmentAgent>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/treatment-agents',
@@ -30,13 +30,13 @@ category: 'treatment' | 'feeding' = 'treatment',
 
     /**
      * Add a custom treatment or feeding agent
-     * @param requestBody 
+     * @param requestBody
      * @returns TreatmentAgent Created agent
      * @throws ApiError
      */
     public static postApiV1TreatmentAgents(
-requestBody: CreateTreatmentAgentRequest,
-): CancelablePromise<TreatmentAgent> {
+        requestBody: CreateTreatmentAgentRequest,
+    ): CancelablePromise<TreatmentAgent> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/treatment-agents',

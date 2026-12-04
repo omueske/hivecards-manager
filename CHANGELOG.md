@@ -50,7 +50,7 @@
 ### CI
 - new CI workflow running lint, typecheck, backend unit/integration and frontend tests
 - fix: backend tests failed on Node ≥ 22.18, which loads `jest.config.ts` natively and cannot resolve its extensionless imports; the jest projects now live in one `jest.config.ts`
-- fix: the API client check failed on Linux because the generator ends files with an OS-dependent newline; generated files are normalised to LF with one final newline
+- fix: the API client check failed on Linux because the generator depends on `os.EOL` (indentation and final newline differed between Windows and Linux); `generate:client` now runs the generator with LF line endings and normalises the output
 
 ## [0.1.32] - 2026-07-21
 

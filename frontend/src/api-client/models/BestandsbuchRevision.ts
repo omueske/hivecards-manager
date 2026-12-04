@@ -9,9 +9,9 @@ export type BestandsbuchRevision = {
      * Changed fields with previous and new value
      */
     changes?: Record<string, {
-from?: any;
-to?: any;
-}>;
+        from?: any;
+        to?: any;
+    }>;
 };
 
 export namespace BestandsbuchRevision {

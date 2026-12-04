@@ -5,9 +5,9 @@
 import type { BreedingBookEntryFields } from './BreedingBookEntryFields';
 
 export type BreedingBookEntry = (BreedingBookEntryFields & {
-id?: string;
-userId?: string;
-queenNameSnapshot?: string;
-createdAt?: string;
-updatedAt?: string;
+    id?: string;
+    userId?: string;
+    queenNameSnapshot?: string;
+    createdAt?: string;
+    updatedAt?: string;
 });
