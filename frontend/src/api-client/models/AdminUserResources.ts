@@ -11,12 +11,12 @@ import type { TreatmentAgent } from './TreatmentAgent';
 export type AdminUserResources = {
     userId?: string;
     counts?: {
-apiaries?: number;
-hives?: number;
-queens?: number;
-inspections?: number;
-treatmentAgents?: number;
-};
+        apiaries?: number;
+        hives?: number;
+        queens?: number;
+        inspections?: number;
+        treatmentAgents?: number;
+    };
     apiaries?: Array<Apiary>;
     hives?: Array<Hive>;
     queens?: Array<Queen>;

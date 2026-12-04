@@ -88,3 +88,21 @@ export default DefaultService
 const outFile = join(servicesDir, 'DefaultService.ts');
 writeFileSync(outFile, shim, 'utf8');
 console.log(`✓ DefaultService lazy-shim written to ${outFile}`);
+
+// openapi-typescript-codegen writes with os.EOL: on Windows the files end
+// without a final newline, on Linux with one. Normalise every generated file
+// (LF, exactly one final newline) so the output is identical on all systems –
+// CI checks that the committed client matches a fresh generation.
+const clientDir = join(__dirname, '../src/api-client');
+let normalised = 0;
+for (const entry of readdirSync(clientDir, { recursive: true })) {
+  const file = join(clientDir, String(entry));
+  if (!file.endsWith('.ts')) continue;
+  const content = readFileSync(file, 'utf8');
+  const fixed = content.replace(/\r\n/g, '\n').replace(/\n*$/, '\n');
+  if (fixed !== content) {
+    writeFileSync(file, fixed, 'utf8');
+    normalised++;
+  }
+}
+console.log(`✓ line endings normalised (${normalised} files changed)`);

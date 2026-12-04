@@ -4,9 +4,9 @@
 
 export type PaginatedResponse = {
     pagination?: {
-page?: number;
-limit?: number;
-total?: number;
-};
+        page?: number;
+        limit?: number;
+        total?: number;
+    };
     items?: Array<any>;
 };

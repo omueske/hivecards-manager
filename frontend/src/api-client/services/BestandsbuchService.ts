@@ -12,17 +12,17 @@ export class BestandsbuchService {
 
     /**
      * List bestandsbuch entries (optionally filtered by year/hiveId)
-     * @param year 
-     * @param hiveId 
+     * @param year
+     * @param hiveId
      * @param includeDeleted Also return soft-deleted entries
      * @returns BestandsbuchEntry List of bestandsbuch entries
      * @throws ApiError
      */
     public static getApiV1Bestandsbuch(
-year?: number,
-hiveId?: string,
-includeDeleted: boolean = false,
-): CancelablePromise<Array<BestandsbuchEntry>> {
+        year?: number,
+        hiveId?: string,
+        includeDeleted: boolean = false,
+    ): CancelablePromise<Array<BestandsbuchEntry>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/bestandsbuch',
@@ -36,13 +36,13 @@ includeDeleted: boolean = false,
 
     /**
      * Create a bestandsbuch entry
-     * @param requestBody 
+     * @param requestBody
      * @returns BestandsbuchEntry Created bestandsbuch entry
      * @throws ApiError
      */
     public static postApiV1Bestandsbuch(
-requestBody: CreateBestandsbuchEntryRequest,
-): CancelablePromise<BestandsbuchEntry> {
+        requestBody: CreateBestandsbuchEntryRequest,
+    ): CancelablePromise<BestandsbuchEntry> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/bestandsbuch',
@@ -65,15 +65,15 @@ requestBody: CreateBestandsbuchEntryRequest,
 
     /**
      * Update a bestandsbuch entry
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns BestandsbuchEntry Updated bestandsbuch entry
      * @throws ApiError
      */
     public static putApiV1Bestandsbuch(
-id: string,
-requestBody: CreateBestandsbuchEntryRequest,
-): CancelablePromise<BestandsbuchEntry> {
+        id: string,
+        requestBody: CreateBestandsbuchEntryRequest,
+    ): CancelablePromise<BestandsbuchEntry> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/bestandsbuch/{id}',
@@ -90,15 +90,15 @@ requestBody: CreateBestandsbuchEntryRequest,
 
     /**
      * Delete a bestandsbuch entry (soft delete, keeps the running number)
-     * @param id 
+     * @param id
      * @returns any Deleted
      * @throws ApiError
      */
     public static deleteApiV1Bestandsbuch(
-id: string,
-): CancelablePromise<{
-success?: boolean;
-}> {
+        id: string,
+    ): CancelablePromise<{
+        success?: boolean;
+    }> {
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v1/bestandsbuch/{id}',

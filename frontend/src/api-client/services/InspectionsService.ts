@@ -14,17 +14,17 @@ export class InspectionsService {
 
     /**
      * List inspections (filtered by hiveId, paginated)
-     * @param hiveId 
-     * @param page 
-     * @param limit 
+     * @param hiveId
+     * @param page
+     * @param limit
      * @returns PaginatedResponse Paginated list of inspections
      * @throws ApiError
      */
     public static getApiV1Inspections(
-hiveId?: string,
-page: number = 1,
-limit: number = 25,
-): CancelablePromise<PaginatedResponse> {
+        hiveId?: string,
+        page: number = 1,
+        limit: number = 25,
+    ): CancelablePromise<PaginatedResponse> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/inspections',
@@ -38,13 +38,13 @@ limit: number = 25,
 
     /**
      * Create a new log entry
-     * @param requestBody 
+     * @param requestBody
      * @returns Inspection Created entry
      * @throws ApiError
      */
     public static postApiV1Inspections(
-requestBody: CreateInspectionRequest,
-): CancelablePromise<Inspection> {
+        requestBody: CreateInspectionRequest,
+    ): CancelablePromise<Inspection> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/inspections',
@@ -58,15 +58,15 @@ requestBody: CreateInspectionRequest,
 
     /**
      * Update a log entry
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns Inspection Updated entry
      * @throws ApiError
      */
     public static putApiV1Inspections(
-id: string,
-requestBody: InspectionFields,
-): CancelablePromise<Inspection> {
+        id: string,
+        requestBody: InspectionFields,
+    ): CancelablePromise<Inspection> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/inspections/{id}',
@@ -83,13 +83,13 @@ requestBody: InspectionFields,
 
     /**
      * Delete a log entry
-     * @param id 
-     * @returns void 
+     * @param id
+     * @returns void
      * @throws ApiError
      */
     public static deleteApiV1Inspections(
-id: string,
-): CancelablePromise<void> {
+        id: string,
+    ): CancelablePromise<void> {
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v1/inspections/{id}',

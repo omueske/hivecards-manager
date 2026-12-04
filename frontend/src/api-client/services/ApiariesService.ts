@@ -28,13 +28,13 @@ export class ApiariesService {
 
     /**
      * Create a new apiary
-     * @param requestBody 
+     * @param requestBody
      * @returns Apiary Created apiary
      * @throws ApiError
      */
     public static postApiV1Apiaries(
-requestBody: CreateApiaryRequest,
-): CancelablePromise<Apiary> {
+        requestBody: CreateApiaryRequest,
+    ): CancelablePromise<Apiary> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/apiaries',
@@ -45,13 +45,13 @@ requestBody: CreateApiaryRequest,
 
     /**
      * Get a single apiary
-     * @param id 
+     * @param id
      * @returns Apiary Apiary
      * @throws ApiError
      */
     public static getApiV1Apiaries1(
-id: string,
-): CancelablePromise<Apiary> {
+        id: string,
+    ): CancelablePromise<Apiary> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/apiaries/{id}',
@@ -66,15 +66,15 @@ id: string,
 
     /**
      * Update an apiary
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns Apiary Updated apiary
      * @throws ApiError
      */
     public static putApiV1Apiaries(
-id: string,
-requestBody: ApiaryFields,
-): CancelablePromise<Apiary> {
+        id: string,
+        requestBody: ApiaryFields,
+    ): CancelablePromise<Apiary> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/apiaries/{id}',
@@ -88,13 +88,13 @@ requestBody: ApiaryFields,
 
     /**
      * Delete an apiary
-     * @param id 
+     * @param id
      * @returns any Deleted
      * @throws ApiError
      */
     public static deleteApiV1Apiaries(
-id: string,
-): CancelablePromise<any> {
+        id: string,
+    ): CancelablePromise<any> {
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v1/apiaries/{id}',

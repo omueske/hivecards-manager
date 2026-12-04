@@ -14,13 +14,13 @@ export class QueensService {
 
     /**
      * List queens (all or filtered by hiveId)
-     * @param hiveId 
+     * @param hiveId
      * @returns Queen List of queens
      * @throws ApiError
      */
     public static getApiV1Queens(
-hiveId?: string,
-): CancelablePromise<Array<Queen>> {
+        hiveId?: string,
+    ): CancelablePromise<Array<Queen>> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/queens',
@@ -32,13 +32,13 @@ hiveId?: string,
 
     /**
      * Create a new queen
-     * @param requestBody 
+     * @param requestBody
      * @returns Queen Created queen
      * @throws ApiError
      */
     public static postApiV1Queens(
-requestBody: CreateQueenRequest,
-): CancelablePromise<Queen> {
+        requestBody: CreateQueenRequest,
+    ): CancelablePromise<Queen> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/queens',
@@ -49,13 +49,13 @@ requestBody: CreateQueenRequest,
 
     /**
      * Get a single queen
-     * @param id 
+     * @param id
      * @returns Queen Queen
      * @throws ApiError
      */
     public static getApiV1Queens1(
-id: string,
-): CancelablePromise<Queen> {
+        id: string,
+    ): CancelablePromise<Queen> {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/queens/{id}',
@@ -70,15 +70,15 @@ id: string,
 
     /**
      * Update a queen
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns Queen Updated queen
      * @throws ApiError
      */
     public static putApiV1Queens(
-id: string,
-requestBody: CreateQueenRequest,
-): CancelablePromise<Queen> {
+        id: string,
+        requestBody: CreateQueenRequest,
+    ): CancelablePromise<Queen> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/queens/{id}',
@@ -92,13 +92,13 @@ requestBody: CreateQueenRequest,
 
     /**
      * Delete a queen
-     * @param id 
-     * @returns void 
+     * @param id
+     * @returns void
      * @throws ApiError
      */
     public static deleteApiV1Queens(
-id: string,
-): CancelablePromise<void> {
+        id: string,
+    ): CancelablePromise<void> {
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v1/queens/{id}',
@@ -110,15 +110,15 @@ id: string,
 
     /**
      * Assign queen to a hive
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns Queen Updated queen with hiveHistory entry
      * @throws ApiError
      */
     public static postApiV1QueensAssign(
-id: string,
-requestBody: AssignQueenRequest,
-): CancelablePromise<Queen> {
+        id: string,
+        requestBody: AssignQueenRequest,
+    ): CancelablePromise<Queen> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/queens/{id}/assign',
@@ -135,15 +135,15 @@ requestBody: AssignQueenRequest,
 
     /**
      * Remove queen from current hive (status -> spare)
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns Queen Updated queen
      * @throws ApiError
      */
     public static postApiV1QueensRemoveFromHive(
-id: string,
-requestBody?: RemoveQueenFromHiveRequest,
-): CancelablePromise<Queen> {
+        id: string,
+        requestBody?: RemoveQueenFromHiveRequest,
+    ): CancelablePromise<Queen> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/queens/{id}/remove-from-hive',

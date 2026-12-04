@@ -30,13 +30,13 @@ export class UsersService {
 
     /**
      * Update current user profile
-     * @param requestBody 
+     * @param requestBody
      * @returns User Updated user
      * @throws ApiError
      */
     public static putApiV1UsersMe(
-requestBody: UpdateUserRequest,
-): CancelablePromise<User> {
+        requestBody: UpdateUserRequest,
+    ): CancelablePromise<User> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/users/me',
@@ -65,15 +65,15 @@ requestBody: UpdateUserRequest,
 
     /**
      * Change the role of a user (admin only); ends the user's sessions
-     * @param id 
-     * @param requestBody 
+     * @param id
+     * @param requestBody
      * @returns UserRole Updated user
      * @throws ApiError
      */
     public static putApiV1UsersRole(
-id: string,
-requestBody: UpdateRoleRequest,
-): CancelablePromise<UserRole> {
+        id: string,
+        requestBody: UpdateRoleRequest,
+    ): CancelablePromise<UserRole> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v1/users/{id}/role',
