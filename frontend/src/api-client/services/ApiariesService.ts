@@ -2,6 +2,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { Apiary } from '../models/Apiary';
+import type { ApiaryFields } from '../models/ApiaryFields';
 import type { CreateApiaryRequest } from '../models/CreateApiaryRequest';
 
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -72,7 +73,7 @@ id: string,
      */
     public static putApiV1Apiaries(
 id: string,
-requestBody: CreateApiaryRequest,
+requestBody: ApiaryFields,
 ): CancelablePromise<Apiary> {
         return __request(OpenAPI, {
             method: 'PUT',

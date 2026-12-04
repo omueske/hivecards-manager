@@ -21,6 +21,8 @@
 - archiving a hive closes the assignment of its queen and sets the queen to spare
 - expired or revoked sessions are handled centrally: on 401 the frontend refreshes the access token once and repeats the request; if that fails, it logs out and returns to the page after the next login
 - all frontend API calls use one base URL and one fetch helper (`auth/http.ts`) instead of per-page wrappers
+- `doc/openapi.yaml` is the single API contract: it now documents all 54 operations (admin, breeding book, user role and breeder associations were missing) and the full user profile; Swagger UI serves it instead of the incomplete decorator scan; the stale `doc/openapi-generated.json` is removed
+- a contract test fails when controller routes or DTO fields and the contract drift apart; CI checks that the generated frontend client is up to date
 
 ### Security
 - Content-Security-Policy enabled (only own scripts, Google Fonts for icons; Swagger UI excluded); `upgrade-insecure-requests` only with `COOKIE_SECURE=true`
@@ -41,6 +43,7 @@
 - logout redirect respects the deployment base path
 - frontend Changelog test (Vite fs allow list in vitest config)
 - token refresh, "forgot password" and "reset password" used the wrong API base URL in local development
+- API contract: apiaries documented `location`/`notes` instead of `color`/`description`, `actionsTaken` (inspections) and `queenNumber` (queens) were missing, and updates required fields although they are partial
 
 ### CI
 - new CI workflow running lint, typecheck, backend unit/integration and frontend tests

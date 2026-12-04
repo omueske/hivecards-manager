@@ -60,6 +60,9 @@ COPY --from=builder /app/dist ./dist
 # Copy Handlebars mail templates (not compiled by tsc, referenced via process.cwd())
 COPY --from=builder /app/src/mail/templates ./src/mail/templates
 
+# API contract (served by Swagger UI when ENABLE_SWAGGER=true)
+COPY --from=builder /app/doc/openapi.yaml ./doc/openapi.yaml
+
 # Copy built frontend (served as static files by the NestJS app)
 COPY --from=builder /app/frontend/dist ./frontend/dist
 

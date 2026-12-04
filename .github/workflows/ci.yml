@@ -62,5 +62,15 @@ jobs:
           npm ci
           npm --prefix frontend ci
 
+      # doc/openapi.yaml is the API contract; the committed client must match it
+      - name: API client is up to date with doc/openapi.yaml
+        run: |
+          npm run generate:client
+          if [ -n "$(git status --porcelain -- frontend/src/api-client)" ]; then
+            git status --short -- frontend/src/api-client
+            echo "::error::frontend/src/api-client is out of date – run 'npm run generate:client' and commit the result"
+            exit 1
+          fi
+
       - name: Unit tests
         run: npm --prefix frontend run test:unit:ci

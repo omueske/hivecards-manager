@@ -3,6 +3,7 @@
 /* eslint-disable */
 import type { CreateInspectionRequest } from '../models/CreateInspectionRequest';
 import type { Inspection } from '../models/Inspection';
+import type { InspectionFields } from '../models/InspectionFields';
 import type { PaginatedResponse } from '../models/PaginatedResponse';
 
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -64,7 +65,7 @@ requestBody: CreateInspectionRequest,
      */
     public static putApiV1Inspections(
 id: string,
-requestBody: CreateInspectionRequest,
+requestBody: InspectionFields,
 ): CancelablePromise<Inspection> {
         return __request(OpenAPI, {
             method: 'PUT',
