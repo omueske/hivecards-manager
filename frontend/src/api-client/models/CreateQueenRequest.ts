@@ -2,8 +2,12 @@
 /* tslint:disable */
 /* eslint-disable */
 
+/**
+ * All fields are optional (also used for updates)
+ */
 export type CreateQueenRequest = {
     name?: string;
+    queenNumber?: number;
     queenYear?: number;
     queenColor?: string;
     queenOrigin?: string;

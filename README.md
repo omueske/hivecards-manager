@@ -167,11 +167,20 @@ VITE_API_BASE=
 
 ---
 
-## API-Client generieren
+## API-Vertrag und API-Client
 
-Der TypeScript-Client im Frontend wird aus der OpenAPI-Spec generiert:
+`doc/openapi.yaml` ist die einzige Quelle für den API-Vertrag:
+
+- Der TypeScript-Client im Frontend (`frontend/src/api-client`) wird daraus generiert.
+- Swagger UI (`/api-docs`, standardmäßig nur in der Entwicklung, sonst mit `ENABLE_SWAGGER=true`) zeigt genau diese Datei.
+- Der Test `src/__tests__/integration/api-contract.int.spec.ts` prüft, dass jede Route der Controller dokumentiert ist (und umgekehrt) und dass die dokumentierten Request-Bodies genau die Felder der DTOs haben.
+
+Nach einer Änderung an einem Endpunkt oder DTO:
 
 ```bash
+# 1. doc/openapi.yaml anpassen, dann prüfen
+npm run test:contract
+# 2. Client neu generieren und mit committen (die CI prüft, dass er aktuell ist)
 npm run generate:client
 ```
 

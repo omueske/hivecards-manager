@@ -25,6 +25,7 @@ export type Inspection = {
     feedingAgent?: string;
     feedingAmount?: string;
     harvestAmount?: string;
+    actionsTaken?: string;
     createdAt?: string;
     updatedAt?: string;
 };

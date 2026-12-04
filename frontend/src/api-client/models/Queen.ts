@@ -7,6 +7,10 @@ import type { HiveHistoryEntry } from './HiveHistoryEntry';
 export type Queen = {
     id?: string;
     name?: string;
+    /**
+     * Running number of the queen
+     */
+    queenNumber?: number;
     queenYear?: number;
     queenColor?: string;
     queenOrigin?: string;

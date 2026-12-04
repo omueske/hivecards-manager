@@ -57,43 +57,105 @@ components:
     User:
       type: object
       properties:
-        id:       { type: string }
-        email:    { type: string, format: email }
-        username: { type: string }
+        id:                     { type: string }
+        email:                  { type: string, format: email }
+        username:               { type: string }
+        emailVerified:          { type: boolean }
+        role:                   { type: string, enum: [user, admin] }
+        streetHouseNumber:      { type: string }
+        postalCode:             { type: string }
+        city:                   { type: string }
+        phone:                  { type: string }
+        operationNumber:        { type: string }
+        breederCountry:         { type: string, description: "ISO country code, e.g. DE" }
+        breederAssociation:     { type: integer }
+        breederAssociationCode: { type: string, description: "e.g. DE-12" }
+        breederNumber:          { type: integer }
+        defaultApiaryNumber:    { type: integer }
+        defaultMatingType:      { type: integer, enum: [1, 2, 3, 4] }
+        isObmann:               { type: boolean }
+        obmannNumber:           { type: integer }
+        dateInputMode:          { type: string, enum: [full, dayMonth, week] }
       example:
         id: "607f1f77bcf86cd799439011"
         email: "imker@example.com"
         username: "Imker"
+        role: "user"
 
     UpdateUserRequest:
       type: object
+      description: >-
+        All fields optional. The e-mail address cannot be changed here.
+        Changing the password requires currentPassword and ends all other sessions.
       properties:
-        username: { type: string }
+        username:               { type: string }
+        password:               { type: string, minLength: 8 }
+        currentPassword:        { type: string }
+        streetHouseNumber:      { type: string }
+        postalCode:             { type: string }
+        city:                   { type: string }
+        phone:                  { type: string }
+        operationNumber:        { type: string }
+        breederAssociationCode: { type: string, description: "Sets breederCountry and breederAssociation, e.g. DE-12" }
+        breederCountry:         { type: string, minLength: 2, maxLength: 2 }
+        breederAssociation:     { type: integer, minimum: 1, maximum: 99 }
+        breederNumber:          { type: integer, minimum: 1, maximum: 999 }
+        defaultApiaryNumber:    { type: integer, minimum: 1, maximum: 99 }
+        defaultMatingType:      { type: integer, enum: [1, 2, 3, 4] }
+        isObmann:               { type: boolean }
+        obmannNumber:           { type: integer, minimum: 1, maximum: 999, description: "Requires isObmann=true" }
+        dateInputMode:          { type: string, enum: [full, dayMonth, week] }
+
+    BreederAssociation:
+      type: object
+      properties:
+        code:              { type: string, example: "DE-12" }
+        country:           { type: string, example: "DE" }
+        associationNumber: { type: integer, example: 12 }
+        name:              { type: string }
+
+    UpdateRoleRequest:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [user, admin] }
+
+    UserRole:
+      type: object
+      properties:
+        id:       { type: string }
         email:    { type: string, format: email }
-        password: { type: string, minLength: 8 }
+        username: { type: string }
+        role:     { type: string, enum: [user, admin] }
 
     #  Apiary 
     Apiary:
       type: object
       properties:
         id:        { type: string }
-        name:      { type: string }
-        location:  { type: string }
-        notes:     { type: string }
-        createdAt: { type: string, format: date-time }
+        name:        { type: string }
+        description: { type: string }
+        color:       { type: string, description: "Display colour, e.g. #FFCA28" }
+        createdAt:   { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
       example:
         id: "607f1f77bcf86cd799439022"
         name: "Stadtimkerei Nord"
-        location: "Hamburg"
+        color: "#FFCA28"
+
+    ApiaryFields:
+      type: object
+      description: Fields of an apiary; all optional for updates
+      properties:
+        name:        { type: string }
+        description: { type: string }
+        color:       { type: string }
 
     CreateApiaryRequest:
-      type: object
-      required: [name]
-      properties:
-        name:     { type: string }
-        location: { type: string }
-        notes:    { type: string }
+      allOf:
+        - $ref: '#/components/schemas/ApiaryFields'
+        - type: object
+          required: [name]
 
     #  Hive 
     Hive:
@@ -123,11 +185,11 @@ components:
         frameCount: 20
         hiveType: "Wirtschaftsvolk"
 
-    CreateHiveRequest:
+    HiveFields:
       type: object
-      required: [hiveNumber]
+      description: Fields of a hive; all optional for updates
       properties:
-        apiaryId:         { type: string }
+        apiaryId:         { type: string, nullable: true, description: "On update, null or empty unlinks the hive from its apiary" }
         hiveNumber:       { type: string }
         status:           { type: string, enum: [active, inactive, archived], default: active }
         frameCount:       { type: integer, default: 20 }
@@ -140,6 +202,12 @@ components:
         queenOrigin:      { type: string }
         matingType:       { type: string }
         queenMarked:      { type: boolean }
+
+    CreateHiveRequest:
+      allOf:
+        - $ref: '#/components/schemas/HiveFields'
+        - type: object
+          required: [apiaryId, hiveNumber]
 
     #  Queen 
     HiveHistoryEntry:
@@ -154,6 +222,7 @@ components:
       properties:
         id:          { type: string }
         name:        { type: string }
+        queenNumber: { type: integer, description: "Running number of the queen" }
         queenYear:   { type: integer }
         queenColor:  { type: string }
         queenOrigin: { type: string }
@@ -176,8 +245,10 @@ components:
 
     CreateQueenRequest:
       type: object
+      description: All fields are optional (also used for updates)
       properties:
         name:        { type: string }
+        queenNumber: { type: integer, minimum: 1, maximum: 99999 }
         queenYear:   { type: integer }
         queenColor:  { type: string }
         queenOrigin: { type: string }
@@ -225,6 +296,7 @@ components:
         feedingAmount:   { type: string }
         # --- harvest ---
         harvestAmount:   { type: string }
+        actionsTaken:    { type: string }
         createdAt:       { type: string, format: date-time }
         updatedAt:       { type: string, format: date-time }
       example:
@@ -237,9 +309,9 @@ components:
         treatmentAmount: "150 ml"
         varroaCount: 3
 
-    CreateInspectionRequest:
+    InspectionFields:
       type: object
-      required: [hiveId, date]
+      description: Fields of a hive log entry; all optional for updates
       properties:
         hiveId:          { type: string }
         date:            { type: string, format: date }
@@ -256,6 +328,13 @@ components:
         feedingAgent:    { type: string }
         feedingAmount:   { type: string }
         harvestAmount:   { type: string }
+        actionsTaken:    { type: string }
+
+    CreateInspectionRequest:
+      allOf:
+        - $ref: '#/components/schemas/InspectionFields'
+        - type: object
+          required: [hiveId, date]
 
     #  Bestandsbuch (Arzneimittel) 
     BestandsbuchEntry:
@@ -372,6 +451,154 @@ components:
       properties:
         name:     { type: string, maxLength: 100 }
         category: { type: string, enum: [treatment, feeding], default: treatment }
+
+    #  Breeding book (Zuchtbuch) 
+    MiteSample:
+      type: object
+      properties:
+        nr:      { type: integer, minimum: 1, maximum: 7 }
+        value:   { type: integer, minimum: 0, maximum: 200 }
+        gramm:   { type: integer, minimum: 0, maximum: 150 }
+        days:    { type: integer, minimum: 7, maximum: 28 }
+        dateRaw: { type: string }
+
+    BreedingBookEntryFields:
+      type: object
+      properties:
+        queenId:      { type: string }
+        hiveId:       { type: string }
+        code1a:       { type: string, description: "Queen code, e.g. DE-12-345-67-2025" }
+        l1a:          { type: string, description: "Country" }
+        lv1a:         { type: integer, minimum: 1, maximum: 99, description: "Association number" }
+        z1a:          { type: integer, minimum: 1, maximum: 999, description: "Breeder number" }
+        nr1a:         { type: integer, minimum: 1, maximum: 99999, description: "Queen number" }
+        j1a:          { type: integer, minimum: 1900, maximum: 2050, description: "Year" }
+        nst:          { type: integer, minimum: 1, maximum: 99, description: "Apiary number" }
+        anpaarTyp:    { type: integer, minimum: 1, maximum: 4, description: "Mating type" }
+        paarTyp:      { type: integer, minimum: 1, maximum: 6 }
+        line:         { type: string }
+        entryDate:    { type: string }
+        notes:        { type: string }
+        dateInputMode: { type: string, enum: [full, dayMonth, week] }
+        bimiSeries:
+          type: array
+          items: { $ref: '#/components/schemas/MiteSample' }
+        bomiSeries:
+          type: array
+          items: { $ref: '#/components/schemas/MiteSample' }
+        importFields:
+          type: object
+          additionalProperties: true
+          description: Additional fields of an imported CSV row
+
+    BreedingBookEntry:
+      allOf:
+        - $ref: '#/components/schemas/BreedingBookEntryFields'
+        - type: object
+          properties:
+            id:                { type: string }
+            userId:            { type: string }
+            queenNameSnapshot: { type: string }
+            createdAt:         { type: string, format: date-time }
+            updatedAt:         { type: string, format: date-time }
+
+    BreedingBookCsvRequest:
+      type: object
+      required: [csvContent]
+      properties:
+        csvContent: { type: string, description: "CSV file content" }
+
+    BreedingBookCsvPreview:
+      type: object
+      properties:
+        total:       { type: integer }
+        valid:       { type: integer }
+        invalid:     { type: integer }
+        errors:      { type: array, items: { type: string } }
+        previewRows: { type: array, items: { type: object, additionalProperties: true } }
+
+    BreedingBookCsvImportResult:
+      type: object
+      properties:
+        total:    { type: integer }
+        imported: { type: integer }
+        failed:   { type: integer }
+        errors:   { type: array, items: { type: string } }
+
+    #  Admin 
+    AdminUser:
+      type: object
+      properties:
+        id:            { type: string }
+        email:         { type: string, format: email }
+        username:      { type: string }
+        emailVerified: { type: boolean }
+        role:          { type: string, enum: [user, admin] }
+        createdAt:     { type: string, format: date-time }
+        updatedAt:     { type: string, format: date-time }
+
+    AdminCreateUserRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:         { type: string, format: email }
+        password:      { type: string, minLength: 8 }
+        username:      { type: string }
+        role:          { type: string, enum: [user, admin], default: user }
+        emailVerified: { type: boolean, default: false }
+
+    AdminUpdateUserRequest:
+      type: object
+      description: All fields optional; a role or password change ends the user's sessions
+      properties:
+        email:         { type: string, format: email }
+        password:      { type: string, minLength: 8 }
+        username:      { type: string }
+        role:          { type: string, enum: [user, admin] }
+        emailVerified: { type: boolean }
+
+    AdminUserResources:
+      type: object
+      properties:
+        userId: { type: string }
+        counts:
+          type: object
+          properties:
+            apiaries:        { type: integer }
+            hives:           { type: integer }
+            queens:          { type: integer }
+            inspections:     { type: integer }
+            treatmentAgents: { type: integer }
+        apiaries:        { type: array, items: { $ref: '#/components/schemas/Apiary' } }
+        hives:           { type: array, items: { $ref: '#/components/schemas/Hive' } }
+        queens:          { type: array, items: { $ref: '#/components/schemas/Queen' } }
+        inspections:     { type: array, items: { $ref: '#/components/schemas/Inspection' } }
+        treatmentAgents: { type: array, items: { $ref: '#/components/schemas/TreatmentAgent' } }
+
+    AdminStats:
+      type: object
+      properties:
+        users:
+          type: object
+          properties:
+            total:    { type: integer }
+            admin:    { type: integer }
+            regular:  { type: integer }
+            verified: { type: integer }
+        resources:
+          type: object
+          properties:
+            apiaries:        { type: integer }
+            hives:           { type: integer }
+            queens:          { type: integer }
+            inspections:     { type: integer }
+            treatmentAgents: { type: integer }
+            total:           { type: integer }
+
+    SuccessResponse:
+      type: object
+      properties:
+        success: { type: boolean }
 
     #  Common 
     PaginatedResponse:
@@ -579,6 +806,43 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /api/v1/users/breeder-associations:
+    get:
+      summary: List the known breeder associations (for the breeder profile)
+      tags: [Users]
+      responses:
+        '200':
+          description: Breeder associations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BreederAssociation' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/users/{id}/role:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    put:
+      summary: Change the role of a user (admin only); ends the user's sessions
+      tags: [Users, Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateRoleRequest' }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserRole' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: Admin role required
+
   #  Apiaries 
   /api/v1/apiaries:
     get:
@@ -630,7 +894,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/CreateApiaryRequest' }
+            schema: { $ref: '#/components/schemas/ApiaryFields' }
       responses:
         '200':
           description: Updated apiary
@@ -703,7 +967,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/CreateHiveRequest' }
+            schema: { $ref: '#/components/schemas/HiveFields' }
       responses:
         '200':
           description: Updated hive
@@ -863,7 +1127,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/CreateInspectionRequest' }
+            schema: { $ref: '#/components/schemas/InspectionFields' }
       responses:
         '200':
           description: Updated entry
@@ -998,3 +1262,254 @@ paths:
               schema: { $ref: '#/components/schemas/TreatmentAgent' }
         '409':
           description: Agent already exists for this user+category
+
+  #  Breeding book (Zuchtbuch) 
+  /api/v1/breeding-book:
+    get:
+      summary: List breeding book entries
+      tags: [BreedingBook]
+      parameters:
+        - name: queenId
+          in: query
+          schema: { type: string }
+        - name: hiveId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BreedingBookEntry' }
+    post:
+      summary: Create a breeding book entry
+      tags: [BreedingBook]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BreedingBookEntryFields' }
+      responses:
+        '201':
+          description: Created entry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BreedingBookEntry' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/breeding-book/export-csv:
+    get:
+      summary: Export breeding book entries as CSV
+      tags: [BreedingBook]
+      parameters:
+        - name: queenId
+          in: query
+          schema: { type: string }
+        - name: hiveId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: CSV file (UTF-8 with BOM)
+          content:
+            text/csv:
+              schema: { type: string }
+
+  /api/v1/breeding-book/preview-csv:
+    post:
+      summary: Validate a CSV import without saving it
+      tags: [BreedingBook]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BreedingBookCsvRequest' }
+      responses:
+        '201':
+          description: Preview of the import
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BreedingBookCsvPreview' }
+
+  /api/v1/breeding-book/import-csv:
+    post:
+      summary: Import breeding book entries from CSV
+      tags: [BreedingBook]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BreedingBookCsvRequest' }
+      responses:
+        '201':
+          description: Import result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BreedingBookCsvImportResult' }
+
+  /api/v1/breeding-book/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      summary: Get a breeding book entry
+      tags: [BreedingBook]
+      responses:
+        '200':
+          description: Entry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BreedingBookEntry' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Update a breeding book entry
+      tags: [BreedingBook]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BreedingBookEntryFields' }
+      responses:
+        '200':
+          description: Updated entry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BreedingBookEntry' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: Delete a breeding book entry
+      tags: [BreedingBook]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  #  Admin (role admin required for all operations) 
+  /api/v1/admin/users:
+    get:
+      summary: List all users
+      tags: [Admin]
+      responses:
+        '200':
+          description: Users, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminUser' }
+        '403':
+          description: Admin role required
+    post:
+      summary: Create a user
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCreateUserRequest' }
+      responses:
+        '201':
+          description: Created user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/admin/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    put:
+      summary: Update a user
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUpdateUserRequest' }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      summary: Delete a user and all of their data
+      tags: [Admin]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/admin/users/{id}/resources:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      summary: List all resources of a user
+      tags: [Admin]
+      responses:
+        '200':
+          description: Resources and counts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserResources' }
+
+  /api/v1/admin/users/{id}/resources/{type}/{resourceId}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+      - name: type
+        in: path
+        required: true
+        schema: { type: string, enum: [apiaries, hives, queens, inspections, treatmentAgents] }
+      - name: resourceId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      summary: Update a resource of a user (fields of the resource type; id, userId and timestamps are ignored)
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Updated resource
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/admin/stats:
+    get:
+      summary: User and resource statistics
+      tags: [Admin]
+      responses:
+        '200':
+          description: Statistics
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminStats' }

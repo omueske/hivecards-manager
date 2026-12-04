@@ -13,9 +13,11 @@
 type MethodFn = (...args: any[]) => Promise<any>
 
 const serviceLoaders = {
+  AdminService: () => import('./AdminService'),
   ApiariesService: () => import('./ApiariesService'),
   AuthService: () => import('./AuthService'),
   BestandsbuchService: () => import('./BestandsbuchService'),
+  BreedingBookService: () => import('./BreedingBookService'),
   HivesService: () => import('./HivesService'),
   InspectionsService: () => import('./InspectionsService'),
   QueensService: () => import('./QueensService'),
@@ -36,6 +38,16 @@ function makeLazyMethod(loader: () => Promise<any>, exportName: string, methodNa
 }
 
 const DefaultService: Record<string, MethodFn> = {
+  // ── Admin -------------------------------------------------------
+  putApiV1UsersRole: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'putApiV1UsersRole'),
+  getApiV1AdminUsers: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'getApiV1AdminUsers'),
+  postApiV1AdminUsers: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'postApiV1AdminUsers'),
+  putApiV1AdminUsers: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'putApiV1AdminUsers'),
+  deleteApiV1AdminUsers: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'deleteApiV1AdminUsers'),
+  getApiV1AdminUsersResources: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'getApiV1AdminUsersResources'),
+  putApiV1AdminUsersResources: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'putApiV1AdminUsersResources'),
+  getApiV1AdminStats: makeLazyMethod(serviceLoaders.AdminService, 'AdminService', 'getApiV1AdminStats'),
+
   // ── Apiaries ----------------------------------------------------
   getApiV1Apiaries: makeLazyMethod(serviceLoaders.ApiariesService, 'ApiariesService', 'getApiV1Apiaries'),
   postApiV1Apiaries: makeLazyMethod(serviceLoaders.ApiariesService, 'ApiariesService', 'postApiV1Apiaries'),
@@ -58,6 +70,16 @@ const DefaultService: Record<string, MethodFn> = {
   getApiV1BestandsbuchYears: makeLazyMethod(serviceLoaders.BestandsbuchService, 'BestandsbuchService', 'getApiV1BestandsbuchYears'),
   putApiV1Bestandsbuch: makeLazyMethod(serviceLoaders.BestandsbuchService, 'BestandsbuchService', 'putApiV1Bestandsbuch'),
   deleteApiV1Bestandsbuch: makeLazyMethod(serviceLoaders.BestandsbuchService, 'BestandsbuchService', 'deleteApiV1Bestandsbuch'),
+
+  // ── BreedingBook ------------------------------------------------
+  getApiV1BreedingBook: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'getApiV1BreedingBook'),
+  postApiV1BreedingBook: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'postApiV1BreedingBook'),
+  getApiV1BreedingBookExportCsv: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'getApiV1BreedingBookExportCsv'),
+  postApiV1BreedingBookPreviewCsv: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'postApiV1BreedingBookPreviewCsv'),
+  postApiV1BreedingBookImportCsv: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'postApiV1BreedingBookImportCsv'),
+  getApiV1BreedingBook1: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'getApiV1BreedingBook1'),
+  putApiV1BreedingBook: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'putApiV1BreedingBook'),
+  deleteApiV1BreedingBook: makeLazyMethod(serviceLoaders.BreedingBookService, 'BreedingBookService', 'deleteApiV1BreedingBook'),
 
   // ── Hives -------------------------------------------------------
   getApiV1Hives: makeLazyMethod(serviceLoaders.HivesService, 'HivesService', 'getApiV1Hives'),
@@ -88,6 +110,8 @@ const DefaultService: Record<string, MethodFn> = {
   // ── Users -------------------------------------------------------
   getApiV1UsersMe: makeLazyMethod(serviceLoaders.UsersService, 'UsersService', 'getApiV1UsersMe'),
   putApiV1UsersMe: makeLazyMethod(serviceLoaders.UsersService, 'UsersService', 'putApiV1UsersMe'),
+  getApiV1UsersBreederAssociations: makeLazyMethod(serviceLoaders.UsersService, 'UsersService', 'getApiV1UsersBreederAssociations'),
+  putApiV1UsersRole: makeLazyMethod(serviceLoaders.UsersService, 'UsersService', 'putApiV1UsersRole'),
 };
 
 // Backwards-compat: some consumers import the module and expect a

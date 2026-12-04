@@ -7,8 +7,8 @@ import * as express from 'express';
 import { securityHeaders } from './common/security-headers';
 import { join } from 'path';
 import { existsSync } from 'fs';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { writeFileSync } from 'fs';
+import { SwaggerModule } from '@nestjs/swagger';
+import { loadApiContract } from './common/api-contract';
 import { AppLogger, getLogLevels } from './common/app-logger.service';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
@@ -39,25 +39,13 @@ async function bootstrap() {
   const swaggerEnabled = process.env.ENABLE_SWAGGER
     ? process.env.ENABLE_SWAGGER === 'true'
     : !isProduction;
+  // It serves the API contract (doc/openapi.yaml), which the contract test
+  // keeps in sync with the controllers.
   if (swaggerEnabled) {
-    const config = new DocumentBuilder()
-      .setTitle('Hivecards Manager API')
-      .setDescription('Auto-generated API docs (MVP)')
-      .setVersion('0.1.0')
-      .addBearerAuth()
-      .build();
-
-    const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api-docs', app, document);
-
-    // write openapi json for consumers (development only)
-    if (!isProduction) {
-      try {
-        writeFileSync('doc/openapi-generated.json', JSON.stringify(document, null, 2));
-        logger.debug('Wrote OpenAPI document to doc/openapi-generated.json');
-      } catch {
-        logger.warn('Could not write OpenAPI document to disk (readonly?)');
-      }
+    try {
+      SwaggerModule.setup('api-docs', app, loadApiContract());
+    } catch (err: any) {
+      logger.warn(`Swagger UI disabled: could not load the API contract (${err?.message})`);
     }
   }
 

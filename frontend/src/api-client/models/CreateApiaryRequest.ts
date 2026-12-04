@@ -2,8 +2,6 @@
 /* tslint:disable */
 /* eslint-disable */
 
-export type CreateApiaryRequest = {
-    name: string;
-    location?: string;
-    notes?: string;
-};
+import type { ApiaryFields } from './ApiaryFields';
+
+export type CreateApiaryRequest = ApiaryFields;

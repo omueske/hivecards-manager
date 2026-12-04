@@ -3,6 +3,7 @@
 /* eslint-disable */
 import type { CreateHiveRequest } from '../models/CreateHiveRequest';
 import type { Hive } from '../models/Hive';
+import type { HiveFields } from '../models/HiveFields';
 import type { PaginatedResponse } from '../models/PaginatedResponse';
 
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -91,7 +92,7 @@ id: string,
      */
     public static putApiV1Hives(
 id: string,
-requestBody: CreateHiveRequest,
+requestBody: HiveFields,
 ): CancelablePromise<Hive> {
         return __request(OpenAPI, {
             method: 'PUT',
