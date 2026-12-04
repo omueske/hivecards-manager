@@ -179,7 +179,7 @@ Nach einer Änderung an einem Endpunkt oder DTO:
 
 ```bash
 # 1. doc/openapi.yaml anpassen, dann prüfen
-npm run test:integ -- --coverage=false --testPathPattern api-contract
+npm run test:contract
 # 2. Client neu generieren und mit committen (die CI prüft, dass er aktuell ist)
 npm run generate:client
 ```

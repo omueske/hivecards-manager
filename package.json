@@ -13,6 +13,7 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --runInBand",
     "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --selectProjects backend-unit --coverage --runInBand",
     "test:integ": "node --experimental-vm-modules node_modules/jest/bin/jest.js --selectProjects backend-integ --coverage --runInBand",
+    "test:contract": "node --experimental-vm-modules node_modules/jest/bin/jest.js api-contract --selectProjects backend-integ",
     "test:frontend": "node --experimental-vm-modules node_modules/jest/bin/jest.js --selectProjects frontend --coverage --runInBand",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "start:prod": "node dist/main.js"
