@@ -7,9 +7,11 @@
 - `@nestjs-modules/mailer` 2 → 4 and nodemailer 9 → 10 (fixes the remaining high finding); template engines like mjml are no longer installed; transient SMTP errors are retried up to 3 times; `glob` override for the mailer
 - raise the `mailparser` override to 3.15.2 (fixes vulnerable mailparser → html-to-text → deepmerge-ts chain)
 - vue-i18n 9 → 11 (frontend npm audit: 0 vulnerabilities); messages are compiled without `new Function`
-- npm audit (production): backend 59 → 35 (no critical, 1 high left: nodemailer), frontend 12 → 4 (only vue-i18n 9 left)
+- npm audit (production): backend 59 → 0 installed findings (the remaining moderate entries are optional mailer peers like mjml that are not installed), frontend 12 → 0
 - mongoose 7 → 9 (MongoDB driver 7): `findOneAndUpdate` uses `returnDocument: 'after'`; **requires MongoDB server ≥ 6.0 and Node ≥ 20.19**
 - jest runs with `--experimental-vm-modules` (the MongoDB driver 7 loads `os` via dynamic `import()`, otherwise the handshake is sent without client metadata)
+- test tooling: jest 30, supertest 7, vitest 5, jsdom 29, vite 8 (Rolldown); vendor chunks use `codeSplitting.groups`, vite/vitest configs are `.mts`
+- removed the unused jest frontend project (`jest-environment-jsdom`); `npm run test:frontend` now runs vitest
 
 ### Added
 - Bestandsbuch: "Show deleted" toggle and change history dialog per entry
