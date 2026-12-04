@@ -1,11 +1,14 @@
 import { OpenAPI } from './api-client/core/OpenAPI'
 import { DefaultService } from './api-client/services/DefaultService'
 import { getToken } from './auth/token'
+import { apiBase } from './apiBase'
+import { installAuthInterceptor } from './auth/http'
 
-// In dev: falls back to localhost:3000. In production: VITE_API_BASE='' (same origin via .env.production)
-const _apiBase = (import.meta as any).env?.VITE_API_BASE;
-OpenAPI.BASE = _apiBase !== undefined && _apiBase !== null ? _apiBase : 'http://localhost:3000'
+OpenAPI.BASE = apiBase()
 OpenAPI.TOKEN = () => getToken() || undefined
 OpenAPI.WITH_CREDENTIALS = true
+
+// refresh + retry on 401, logout when the session is gone
+installAuthInterceptor()
 
 export { DefaultService }

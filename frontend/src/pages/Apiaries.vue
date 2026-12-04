@@ -150,9 +150,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { OpenAPI } from '../api-client/core/OpenAPI';
+import { apiFetch } from '../auth/http';
 import { DefaultService } from '../api-client/services/DefaultService';
-import { getToken } from '../auth/token';
 import { useQuasar } from 'quasar';
 import { apiaryColor } from '../utils/apiaryColor';
 
@@ -173,18 +172,6 @@ const editingId = ref<string | null>(null);
 const deletingId = ref<string | null>(null);
 const form = ref({ name: '', color: '#FFCA28' });
 
-async function authedFetch(url: string, opts: RequestInit = {}) {
-  const tok = getToken();
-  return window.fetch(OpenAPI.BASE + url, {
-    ...opts,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
-      ...(opts.headers || {}),
-    },
-  });
-}
 
 async function load() {
   loading.value = true;
@@ -234,14 +221,14 @@ async function save() {
   saving.value = true;
   try {
     if (editingId.value) {
-      const res = await authedFetch(`/api/v1/apiaries/${editingId.value}`, {
+      const res = await apiFetch(`/api/v1/apiaries/${editingId.value}`, {
         method: 'PUT',
         body: JSON.stringify({ name: form.value.name, color: form.value.color }),
       });
       if (!res.ok) throw new Error(await res.text());
       $q.notify({ type: 'positive', message: t('messages.updated') });
     } else {
-      const res = await authedFetch('/api/v1/apiaries', {
+      const res = await apiFetch('/api/v1/apiaries', {
         method: 'POST',
         body: JSON.stringify({ name: form.value.name, color: form.value.color }),
       });
@@ -266,7 +253,7 @@ async function confirmDelete() {
   if (!deletingId.value) return;
   deleting.value = true;
   try {
-    const res = await authedFetch(`/api/v1/apiaries/${deletingId.value}`, { method: 'DELETE' });
+    const res = await apiFetch(`/api/v1/apiaries/${deletingId.value}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(await res.text());
     $q.notify({ type: 'positive', message: t('messages.deleted') });
     confirmDeleteVisible.value = false;

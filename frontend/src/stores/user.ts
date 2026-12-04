@@ -28,18 +28,11 @@ export const useUserStore = defineStore('user', () => {
   }
 
   // Register callbacks so the refresh module can update the store token
-  // or trigger logout without importing the store (avoids circular deps)
+  // without importing the store (avoids circular deps). The redirect to the
+  // login page on an expired session is done by the refresh module itself.
   initRefreshCallbacks(
     (newToken) => { token.value = newToken },
-    () => {
-      token.value = null
-      // Redirect to login — use window.location to avoid importing the router here
-      // respect the deployment base path (e.g. /hivecards-manager/)
-      const loginPath = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '') + '/login'
-      if (!window.location.pathname.startsWith(loginPath)) {
-        window.location.href = loginPath
-      }
-    },
+    () => { token.value = null },
   )
 
   return { token, setToken, clear }

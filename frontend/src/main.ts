@@ -5,8 +5,7 @@ import App from './App.vue'
 import './styles.css'
 import './api'
 import i18n from './i18n'
-import { setToken, clearToken } from './auth/token'
-import { scheduleRefresh } from './auth/tokenRefresh'
+import { refreshAccessToken } from './auth/tokenRefresh'
 import { Quasar, Notify, ClosePopup,
 	QLayout, QHeader, QFooter, QToolbar, QToolbarTitle, QPageContainer, QPage, QBtn, QBtnToggle, QSpace,
 	QCard, QCardSection, QCardActions, QForm, QInput, QSelect, QDialog, QSpinner, QDate, QPopupProxy,
@@ -34,31 +33,12 @@ app.use(i18n)
 
 async function trySilentRefresh() {
 	// Only attempt silent refresh if we know a refresh cookie was previously issued
-	const hasRefresh = localStorage.getItem('hc_has_refresh') === '1'
-	if (!hasRefresh) return
+	if (localStorage.getItem('hc_has_refresh') !== '1') return
 	try {
-		const base = (import.meta as any).env?.VITE_API_BASE ?? ''
-		const resp = await fetch(base + '/api/v1/auth/refresh', {
-			method: 'POST',
-			credentials: 'include',
-			headers: { 'Content-Type': 'application/json' },
-		})
-		if (!resp.ok) {
-			clearToken()
-			localStorage.removeItem('hc_has_refresh')
-			return
-		}
-		const body = await resp.json()
-		if (body && body.accessToken) {
-			setToken(body.accessToken)
-			scheduleRefresh(body.accessToken)
-		} else {
-			clearToken()
-			localStorage.removeItem('hc_has_refresh')
-		}
+		// stores and schedules the new token; clears the local session if it is gone
+		await refreshAccessToken()
 	} catch {
-		clearToken()
-		localStorage.removeItem('hc_has_refresh')
+		// backend unreachable: keep the stored token, requests will retry via the interceptor
 	}
 }
 

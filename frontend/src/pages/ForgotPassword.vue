@@ -68,6 +68,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DefaultService } from '../api-client/services/DefaultService';
+import { apiFetch } from '../auth/http';
 
 export default {
   setup() {
@@ -92,7 +93,7 @@ export default {
             sent.value = true;
           } else {
             // Fallback: direct fetch
-            await fetch('/api/v1/auth/forgot-password', {
+            await apiFetch('/api/v1/auth/forgot-password', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ email: email.value }),
